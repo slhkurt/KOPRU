@@ -51,6 +51,7 @@ import com.kopru.app.domain.Ern432ReleaseMappingPlanBuilder
 import com.kopru.app.domain.Ern432NewReleaseMessageBuilder
 import com.kopru.app.data.repository.DashboardSnapshot
 import com.kopru.app.routenote.RouteNoteHandoffSession
+import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -78,6 +79,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     val streamMetrics by viewModel.streamMetrics.collectAsState()
     val cashFlows by viewModel.cashFlows.collectAsState()
     val context = LocalContext.current
+    val screenScope = androidx.compose.runtime.rememberCoroutineScope()
     val artworkPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val release = metadataReleaseId?.let { id -> state.releases.firstOrNull { it.id == id } }
         if (uri != null && release != null) {
@@ -122,8 +124,11 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
             onErnPreflight = { ernReleaseId = it },
             onRouteNoteAssist = { id ->
                 state.releases.firstOrNull { it.id == id }?.let { release ->
-                    RouteNoteHandoffSession.stage(context, release, artistSettings)
-                    routeNoteAssistReleaseId = id
+                    screenScope.launch {
+                        val tracks = viewModel.observeTracks(id).kotlinx.coroutines.flow.first()
+                        RouteNoteHandoffSession.stage(context, release, artistSettings, tracks)
+                        routeNoteAssistReleaseId = id
+                    }
                 }
             }
         )
@@ -339,8 +344,8 @@ private fun RouteNoteAssistDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("\"$releaseTitle\" yayınının künyesi cihazda 30 dakika süreyle hazırlandı.")
                 Text("1. KÖPRÜ alan yardımcısını Android Erişilebilirlik ayarlarından etkinleştir.")
-                Text("2. RouteNote sayfasını aç ve yayın künyesi alanlarına sırayla dokun. Tanınan alanlar otomatik doldurulur.")
-                Text("Parola, ödeme, hak sahipliği, sözleşme ve son gönderim alanlarına dokunulmaz. Ses/kapak yükleme ve son gönderim sende kalır.")
+                Text("2. RouteNote sayfasını aç ve yayın/parça künye alanlarına dokun. Etiketi ve parça numarası tanınan alanlar otomatik doldurulur.")
+                Text("Parola, ödeme, hak sahipliği, sözleşme ve son gönderim alanlarına dokunulmaz. Ses ve kapak dosyalarını RouteNote dosya seçicisinden sen seçersin; son gönderim sende kalır.")
                 Text("Bu özellik yalnızca desteklenen mobil tarayıcılarda ve RouteNote sayfası algılandığında çalışır.")
             }
         },
