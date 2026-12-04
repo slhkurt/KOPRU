@@ -34,7 +34,9 @@ object Ern432ReleaseMappingPlanBuilder {
     fun build(release: ReleaseBatchEntity, tracks: List<TrackItemEntity>): Ern432ReleaseMappingPlan {
         require(release.title.isNotBlank()) { "Yayın adı boş olamaz." }
         require(release.primaryArtist.isNotBlank()) { "Yayın sanatçısı boş olamaz." }
+        require(tracks.all { it.releaseId == release.id }) { "Başka bir yayına ait parça eşlenemez." }
         val sorted = tracks.sortedBy { it.trackNumber }
+        require(sorted.map { it.id }.distinct().size == sorted.size) { "Aynı parça birden fazla kez eşlenemez." }
         require(sorted.size in 1..6) { "Yayın 1–6 parça içermelidir." }
         require(sorted.map { it.trackNumber } == (1..sorted.size).toList()) {
             "Parça numaraları 1'den başlayarak kesintisiz olmalıdır."
