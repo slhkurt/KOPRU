@@ -4,7 +4,7 @@ NOKTASIZ kişisel müzik dağıtım ve katalog yönetimi Android uygulaması.
 
 ## Aşama 1 kaynak paketi
 
-`KOPRU/KOPRU_Ashama_1_Kaynak.zip` konumundaki arşivi açarak Android Studio ile projeyi kullanabilirsiniz.
+Android Studio'da depodaki `KOPRU/` klasörünü proje olarak açın.
 
 - Paket adı: `com.kopru.app`
 - Platform: Android / Kotlin / Jetpack Compose
