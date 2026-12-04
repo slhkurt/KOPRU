@@ -75,3 +75,23 @@ Bu ZIP, DDEX ERN XML paketi değildir. İçindeki `manifest/release.json` KÖPR�
 DDEX'in resmi dokümantasyonunda güncel ERN sürümü 4.3.2 olarak listelenir; canlı entegrasyondan önce ilgili lisans ve DSP ile kararlaştırılmış release profile / zorunlu alanlar ele alınmalıdır:
 - https://kb.ddex.net/reference-material/standards-specifications/
 - https://kb.ddex.net/implementing-each-standard/electronic-release-notification-message-suite-%28ern%29/
+
+
+## Aşama 6 — DDEX ERN 4.3.2 kimlik ve ön kontrol altyapısı
+- DataStore'a gönderen DPID, alıcı DSP DPID ve BCP 47 mesaj dili alanları eklendi
+- Dashboard üst çubuğuna DDEX kimlik ayarları ekranı eklendi
+- DPID için DDEX biçim denetimi (PADPIDA + alfasayısal kimlik); gönderen ve alıcı kimliklerinin farklı olması zorunlu
+- Dil etiketi için ERN XSD dil/script biçimine dayalı denetim
+- Yayın kartına DDEX ön kontrol aksiyonu eklendi
+- Ön kontrol, önceki yayın metadata kontrollerini DPID, ses MIME/süre ve teknik metadata uyarılarıyla birleştirir
+- ERN 4.3.2 namespace ve schema location sabitleri eklendi
+- ERN 4.3.2 standardının yayınlandığı tarihteki AVS sürümü 6 olarak tanımlandı
+
+### Aşama 6 kapsam sınırı
+Bu aşama ERN mesajı üretmez ve XML'in XSD/AVS/Schematron doğrulamasını yapmaz. DPID alanları biçim kontrolünden geçse bile gerçek DPID sahipliğini veya DSP ile bağlantıyı doğrulamaz. DSP Release Profile / variant, DealTerms, territory, gerçek mesaj sender/recipient sözleşmesi ve DDEX Implementation Licence belirlenmeden üretim mesajı veya canlı teslimat yapılmamalıdır.
+
+DDEX resmî kaynakları:
+- ERN 4.3.2 ve lisans notları: https://kb.ddex.net/implementing-each-standard/electronic-release-notification-message-suite-%28ern%29/
+- ERN 4.3.2 XSD: https://service.ddex.net/xml/ern/432/release-notification.xsd
+- ERN Release Profiles: https://ern-rp.ddex.net/
+- Standart ve AVS referansı: https://kb.ddex.net/reference-material/standards-specifications/
