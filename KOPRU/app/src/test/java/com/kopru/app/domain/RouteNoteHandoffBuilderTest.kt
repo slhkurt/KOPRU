@@ -111,10 +111,10 @@ class RouteNoteHandoffBuilderTest {
 
         val csv = RouteNoteHandoffBuilder.buildMetadataCsv(release, listOf(track), profile)
 
-        assertTrue(csv.contains("\\"noktasizx@gmail.com\\""))
-        assertTrue(csv.contains("\\"NOKTASIZ Records\\""))
-        assertTrue(csv.contains("\\"2026 Salih Kurt\\""))
-        assertTrue(csv.contains("\\"Salih Kurt\\""))
+        assertTrue(csv.contains("\"noktasizx@gmail.com\""))
+        assertTrue(csv.contains("\"NOKTASIZ Records\""))
+        assertTrue(csv.contains("\"2026 Salih Kurt\""))
+        assertTrue(csv.contains("\"Salih Kurt\""))
     }
 
 }
