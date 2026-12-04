@@ -15,8 +15,8 @@ data class Ern432NewReleaseMessage(
 )
 
 /**
- * Serializes the core audio NewReleaseMessage structure from explicit, user-entered metadata.
- * It does not select a DSP profile or create DealList terms, and is not an XSD/AVS validator.
+ * Serializes a core audio NewReleaseMessage from explicit release metadata.
+ * This is a draft serializer, not an XSD/AVS/profile validator.
  */
 object Ern432NewReleaseMessageBuilder {
     const val NAMESPACE = "http://ddex.net/xml/ern/432"
@@ -28,26 +28,26 @@ object Ern432NewReleaseMessageBuilder {
         release: ReleaseBatchEntity,
         tracks: List<TrackItemEntity>,
         settings: ArtistSettings,
-        releaseType: String,
+        releaseType: String = release.ddexReleaseType.orEmpty(),
         createdAt: Instant = Instant.now()
     ): Ern432NewReleaseMessage {
-        require(Ern432PreflightValidator.isValidDpid(settings.ddexSenderDpid)) { "Gönderen DPID geçersiz." }
-        require(Ern432PreflightValidator.isValidDpid(settings.ddexRecipientDpid)) { "Alıcı DPID geçersiz." }
-        require(!settings.ddexSenderDpid.equals(settings.ddexRecipientDpid, ignoreCase = true)) {
-            "Gönderen ve alıcı DPID aynı olamaz."
-        }
+        val sender = settings.ddexSenderDpid.trim().uppercase()
+        val recipient = settings.ddexRecipientDpid.trim().uppercase()
+        require(Ern432PreflightValidator.isValidDpid(sender)) { "Gönderen DPID geçersiz." }
+        require(Ern432PreflightValidator.isValidDpid(recipient)) { "Alıcı DPID geçersiz." }
+        require(sender != recipient) { "Gönderen ve alıcı DPID aynı olamaz." }
         require(Ern432PreflightValidator.isValidLanguageAndScriptCode(settings.ddexLanguageAndScriptCode)) {
             "Mesaj dili geçersiz."
         }
-        require(releaseType in RELEASE_TYPES) { "ERN 4.3.2 ReleaseType seçilmelidir: ${RELEASE_TYPES.joinToString()}." }
+        require(releaseType in RELEASE_TYPES) {
+            "ERN ReleaseType seçilmelidir: ${RELEASE_TYPES.joinToString()}."
+        }
         require(release.title.isNotBlank() && release.primaryArtist.isNotBlank()) {
             "Yayın adı ve sanatçı zorunludur."
         }
-        require(release.labelName.isNotBlank()) { "DDEX ReleaseLabelReference için label adı zorunludur." }
-        require(release.genre.isNotBlank()) { "DDEX DisplayGenre için tür bilgisi zorunludur." }
-        val upc = release.upc?.trim().orEmpty()
-        require(upc.isNotBlank()) { "DDEX ReleaseId için UPC/EAN zorunludur." }
-        require(Gs1CodeValidator.isValid(upc)) { "UPC/EAN doğrulaması başarısız." }
+        require(release.labelName.isNotBlank()) { "ReleaseLabelReference için label adı zorunludur." }
+        require(release.genre.isNotBlank()) { "DisplayGenre için tür bilgisi zorunludur." }
+        val upc = Gs1CodeValidator.requireValid(release.upc.orEmpty())
 
         val ordered = tracks.sortedBy { it.trackNumber }
         require(ordered.size in 1..6) { "Yayın 1–6 parça içermelidir." }
@@ -58,19 +58,21 @@ object Ern432NewReleaseMessageBuilder {
         require(ordered.all { !it.audioUri.isNullOrBlank() && it.audioDurationMs != null && it.audioDurationMs > 0 }) {
             "Her parçanın ses dosyası ve süresi bulunmalıdır."
         }
-        require(ordered.all { runCatching { TrackMetadataValidator.normalizeIsrc(it.isrc.orEmpty()) }.getOrNull() != null }) {
-            "Her parçaya geçerli ISRC girilmelidir."
+        val normalizedIsrcs = ordered.associate { track ->
+            track.id to (TrackMetadataValidator.normalizeIsrc(track.isrc.orEmpty())
+                ?: error("Her parçaya geçerli ISRC girilmelidir."))
         }
 
         val messageId = UUID.randomUUID().toString()
         val threadId = UUID.randomUUID().toString()
         val lang = xml(settings.ddexLanguageAndScriptCode)
-        val artist = xml(release.primaryArtist)
-        val label = xml(release.labelName)
-        val title = xml(release.title)
-        val genre = xml(release.genre)
+        val artistNames = (listOf(release.primaryArtist) + ordered.map { it.primaryArtist })
+            .map { it.trim() }.distinct()
+        val artistPartyRefs = artistNames.mapIndexed { index, name ->
+            name to "P_ARTIST_${index + 1}"
+        }.toMap()
         val timestamp = DateTimeFormatter.ISO_INSTANT.format(createdAt)
-        val artistNames = (listOf(release.primaryArtist) + ordered.map { it.primaryArtist })\n            .map { it.trim() }.distinct()\n        val artistPartyRefs = artistNames.mapIndexed { index, name -> name to "P_ARTIST_${index + 1}" }.toMap()\n        val date = DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneOffset.UTC)
+        val date = DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneOffset.UTC)
             .format(Instant.ofEpochMilli(release.releaseDateEpoch))
 
         val xml = buildString {
@@ -81,27 +83,31 @@ object Ern432NewReleaseMessageBuilder {
             appendLine("  <MessageHeader>")
             appendLine("    <MessageThreadId>$threadId</MessageThreadId>")
             appendLine("    <MessageId>$messageId</MessageId>")
-            appendLine("    <MessageSender><PartyId>${xml(settings.ddexSenderDpid.trim().uppercase())}</PartyId></MessageSender>")
-            appendLine("    <MessageRecipient><PartyId>${xml(settings.ddexRecipientDpid.trim().uppercase())}</PartyId></MessageRecipient>")
+            appendLine("    <MessageSender><PartyId>$sender</PartyId></MessageSender>")
+            appendLine("    <MessageRecipient><PartyId>$recipient</PartyId></MessageRecipient>")
             appendLine("    <MessageCreatedDateTime>$timestamp</MessageCreatedDateTime>")
             appendLine("  </MessageHeader>")
             appendLine("  <PartyList>")
-            artistNames.forEach { name ->\n                val partyRef = artistPartyRefs.getValue(name)\n                appendLine("    <Party><PartyReference>$partyRef</PartyReference><PartyName><FullName>${xml(name)}</FullName></PartyName></Party>")\n            }
-            appendLine("    <Party><PartyReference>P_LABEL</PartyReference><PartyName><FullName>$label</FullName></PartyName></Party>")
+            artistNames.forEach { name ->
+                val partyRef = artistPartyRefs.getValue(name)
+                appendLine("    <Party><PartyReference>$partyRef</PartyReference><PartyName><FullName>${xml(name)}</FullName></PartyName></Party>")
+            }
+            appendLine("    <Party><PartyReference>P_LABEL</PartyReference><PartyName><FullName>${xml(release.labelName)}</FullName></PartyName></Party>")
             appendLine("  </PartyList>")
             appendLine("  <ResourceList>")
             ordered.forEach { track ->
-                val ref = "A_TRACK_${track.trackNumber}"
+                val resourceRef = "A_TRACK_${track.trackNumber}"
+                val artistRef = artistPartyRefs.getValue(track.primaryArtist.trim())
                 appendLine("    <SoundRecording>")
-                appendLine("      <ResourceReference>$ref</ResourceReference>")
+                appendLine("      <ResourceReference>$resourceRef</ResourceReference>")
                 appendLine("      <Type>MusicalWorkSoundRecording</Type>")
                 appendLine("      <SoundRecordingEdition>")
-                appendLine("        <ResourceId><ISRC>${xml(track.isrc!!.trim().uppercase())}</ISRC></ResourceId>")
+                appendLine("        <ResourceId><ISRC>${normalizedIsrcs.getValue(track.id)}</ISRC></ResourceId>")
                 appendLine("      </SoundRecordingEdition>")
                 appendLine("      <DisplayTitleText>${xml(track.title)}</DisplayTitleText>")
                 appendLine("      <DisplayTitle><TitleText>${xml(track.title)}</TitleText></DisplayTitle>")
                 appendLine("      <DisplayArtistName>${xml(track.primaryArtist)}</DisplayArtistName>")
-                appendLine("      <DisplayArtist SequenceNumber=\"1\"><ArtistPartyReference>P_ARTIST</ArtistPartyReference><DisplayArtistRole>MainArtist</DisplayArtistRole></DisplayArtist>")
+                appendLine("      <DisplayArtist SequenceNumber=\"1\"><ArtistPartyReference>$artistRef</ArtistPartyReference><DisplayArtistRole>MainArtist</DisplayArtistRole></DisplayArtist>")
                 appendLine("      <Duration>${isoDuration(track.audioDurationMs!!)}</Duration>")
                 appendLine("    </SoundRecording>")
             }
@@ -111,12 +117,12 @@ object Ern432NewReleaseMessageBuilder {
             appendLine("      <ReleaseReference>R_RELEASE</ReleaseReference>")
             appendLine("      <ReleaseType>$releaseType</ReleaseType>")
             appendLine("      <ReleaseId><ICPN>$upc</ICPN></ReleaseId>")
-            appendLine("      <DisplayTitleText>$title</DisplayTitleText>")
-            appendLine("      <DisplayTitle><TitleText>$title</TitleText></DisplayTitle>")
-            appendLine("      <DisplayArtistName>$artist</DisplayArtistName>")
-            appendLine("      <DisplayArtist SequenceNumber=\"1\"><ArtistPartyReference>P_ARTIST</ArtistPartyReference><DisplayArtistRole>MainArtist</DisplayArtistRole></DisplayArtist>")
+            appendLine("      <DisplayTitleText>${xml(release.title)}</DisplayTitleText>")
+            appendLine("      <DisplayTitle><TitleText>${xml(release.title)}</TitleText></DisplayTitle>")
+            appendLine("      <DisplayArtistName>${xml(release.primaryArtist)}</DisplayArtistName>")
+            appendLine("      <DisplayArtist SequenceNumber=\"1\"><ArtistPartyReference>${artistPartyRefs.getValue(release.primaryArtist.trim())}</ArtistPartyReference><DisplayArtistRole>MainArtist</DisplayArtistRole></DisplayArtist>")
             appendLine("      <ReleaseLabelReference IsDefault=\"true\">P_LABEL</ReleaseLabelReference>")
-            appendLine("      <DisplayGenre><GenreText>$genre</GenreText></DisplayGenre>")
+            appendLine("      <DisplayGenre><GenreText>${xml(release.genre)}</GenreText></DisplayGenre>")
             appendLine("      <ReleaseDate>$date</ReleaseDate>")
             ordered.forEach { appendLine("      <ReleaseResourceReference>A_TRACK_${it.trackNumber}</ReleaseResourceReference>") }
             if (release.phonogramCopyright.isNotBlank()) {
@@ -129,7 +135,6 @@ object Ern432NewReleaseMessageBuilder {
             appendLine("  </ReleaseList>")
             appendLine("</ern:NewReleaseMessage>")
         }
-
         return Ern432NewReleaseMessage(messageId, threadId, xml)
     }
 
@@ -140,7 +145,7 @@ object Ern432NewReleaseMessageBuilder {
         val minutes = (totalSeconds % 3600) / 60
         val seconds = totalSeconds % 60
         val secondsText = if (millis == 0L) seconds.toString()
-            else seconds.toString() + "." + millis.toString().padStart(3, '0').trimEnd('0')
+        else seconds.toString() + "." + millis.toString().padStart(3, '0').trimEnd('0')
         return buildString {
             append("PT")
             if (hours > 0) append(hours).append('H')
