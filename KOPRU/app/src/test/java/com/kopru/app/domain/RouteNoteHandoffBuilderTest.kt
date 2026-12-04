@@ -96,7 +96,8 @@ class RouteNoteHandoffBuilderTest {
             title = "Default credits",
             primaryArtist = "",
             composers = "",
-            lyricists = ""
+            lyricists = "",
+            audioMimeType = "audio/mpeg"
         )
         val profile = com.kopru.app.data.settings.ArtistSettings(
             artistName = "NOKTASIZ",
