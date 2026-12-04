@@ -32,15 +32,15 @@ class RouteNoteAssistAccessibilityService : AccessibilityService() {
         try {
             if (focused.isPassword || !focused.isEditable) return
             val label = describeField(focused).lowercase()
-            val key = matchReleaseField(label)
             val trackIndex = findTrackIndex(focused, trackFields.length())
+            val trackKey = matchTrackField(label)
+            val releaseKey = matchReleaseField(label)
             val value = when {
-                key != null -> releaseFields.optString(key, "")
-                trackIndex != null -> {
+                trackIndex != null && trackKey != null -> {
                     val track = trackFields.optJSONObject(trackIndex) ?: return
-                    val trackKey = matchTrackField(label) ?: return
                     track.optString(trackKey, "")
                 }
+                releaseKey != null -> releaseFields.optString(releaseKey, "")
                 else -> return
             }
             if (value.isBlank()) return
@@ -97,11 +97,10 @@ class RouteNoteAssistAccessibilityService : AccessibilityService() {
     }
 
     private fun findTrackIndex(node: AccessibilityNodeInfo, count: Int): Int? {
-        if (count == 1) return 0
         var current: AccessibilityNodeInfo? = node
         var depth = 0
         val pattern = Regex("(?:track|song|par[cç]a)\\s*#?\\s*(\\d+)", RegexOption.IGNORE_CASE)
-        while (current != null && depth < 6) {
+        while (current != null && depth < 3) {
             val text = buildString {
                 append(current.text ?: "").append(' ')
                 append(current.contentDescription ?: "").append(' ')
