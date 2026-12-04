@@ -81,13 +81,14 @@ class DashboardViewModel(
         genre: String,
         language: String,
         explicit: Boolean,
-        aiDisclosure: String
+        aiDisclosure: String,
+        ddexReleaseType: String
     ) {
         viewModelScope.launch {
             runCatching {
                 repository.updateReleaseMetadata(
                     release, title, artist, upc, label, pLine, cLine,
-                    genre, language, explicit, aiDisclosure
+                    genre, language, explicit, aiDisclosure, ddexReleaseType
                 )
             }.onSuccess { _message.value = "Yayın künyesi kaydedildi." }
                 .onFailure { _message.value = it.message ?: "Yayın künyesi kaydedilemedi." }
