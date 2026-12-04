@@ -19,6 +19,9 @@ interface TrackItemDao {
     @Query("SELECT * FROM track_items WHERE id = :id LIMIT 1")
     suspend fun getById(id: String): TrackItemEntity?
 
+    @Query("SELECT * FROM track_items WHERE releaseId = :releaseId ORDER BY trackNumber")
+    suspend fun getByRelease(releaseId: String): List<TrackItemEntity>
+
     @Query("SELECT COUNT(*) FROM track_items WHERE releaseId = :releaseId")
     suspend fun countByRelease(releaseId: String): Int
 
