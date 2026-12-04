@@ -45,6 +45,7 @@ import com.kopru.app.domain.ReadinessSeverity
 import com.kopru.app.domain.Ern432PreflightValidator
 import com.kopru.app.domain.Ern432MessageHeaderBuilder
 import com.kopru.app.domain.Ern432ReleaseMappingPlanBuilder
+import com.kopru.app.domain.Ern432NewReleaseMessageBuilder
 import com.kopru.app.data.repository.DashboardSnapshot
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -420,6 +421,7 @@ private fun ReleaseMetadataDialog(
     var language by remember(release.id) { mutableStateOf(release.language) }
     var explicit by remember(release.id) { mutableStateOf(release.isExplicit) }
     var aiDisclosure by remember(release.id) { mutableStateOf(release.aiDisclosure) }
+    var ddexReleaseType by remember(release.id) { mutableStateOf(release.ddexReleaseType.orEmpty()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -447,6 +449,11 @@ private fun ReleaseMetadataDialog(
                     label = { Text("AI beyanı (NOT_USED / USED / NOT_DECLARED)") },
                     singleLine = true
                 )
+                OutlinedTextField(
+                    value = ddexReleaseType, onValueChange = { ddexReleaseType = it },
+                    label = { Text("DDEX ReleaseType (Single / EP / Album / SingleResourceRelease)") },
+                    singleLine = true
+                )
                 TextButton(onClick = onPickArtwork) { Text("Kapak görseli seç (JPEG/PNG)") }
                 Text(
                     release.artworkUri?.let {
@@ -465,7 +472,7 @@ private fun ReleaseMetadataDialog(
             TextButton(onClick = {
                 viewModel.saveReleaseMetadata(
                     release, title, artist, upc, label, pLine, cLine,
-                    genre, language, explicit, aiDisclosure
+                    genre, language, explicit, aiDisclosure, ddexReleaseType
                 )
                 onDismiss()
             }) { Text("Kaydet") }
@@ -532,6 +539,7 @@ private fun ErnPreflightDialog(
     }
     var headerXml by remember(release.id) { mutableStateOf<String?>(null) }
     var mappingJson by remember(release.id) { mutableStateOf<String?>(null) }
+    var ernXml by remember(release.id) { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("ERN 4.3.2 ön kontrol") },
@@ -560,8 +568,16 @@ private fun ErnPreflightDialog(
                         headerXml = runCatching { Ern432MessageHeaderBuilder.build(settings).xml }
                             .getOrElse { "Başlık oluşturulamadı: ${it.message}" }
                     }) { Text("MessageHeader XML önizle") }
+                    TextButton(onClick = {
+                        ernXml = runCatching {
+                            Ern432NewReleaseMessageBuilder.build(release, tracks, settings).xml
+                        }.getOrElse { "ERN mesajı oluşturulamadı: ${it.message ?: "Bilinmeyen hata"}" }
+                    }) { Text("Tam NewReleaseMessage XML önizle") }
                 }
                 headerXml?.let { xml ->
+                    Text(xml, style = MaterialTheme.typography.bodySmall)
+                }
+                ernXml?.let { xml ->
                     Text(xml, style = MaterialTheme.typography.bodySmall)
                 }
                 TextButton(onClick = {
@@ -573,7 +589,7 @@ private fun ErnPreflightDialog(
                     Text(json, style = MaterialTheme.typography.bodySmall)
                 }
                 Text(
-                    "Eşleme planı KÖPRÜ içi JSON envanteridir; ERN XML değildir. MessageHeader XML de tek başına tam NewReleaseMessage değildir. Resmî XSD/AVS doğrulaması ve DSP profili/deal şartları henüz yoktur.",
+                    "Tam NewReleaseMessage XML taslağı yalnızca seçilen temel audio alanlarını içerir. XSD/AVS/profile/Schematron doğrulaması, DSP profili, DealList, kapak Image resource eşlemesi ve gerçek DSP teslimatı henüz yoktur.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
