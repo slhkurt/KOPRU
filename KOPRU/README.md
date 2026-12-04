@@ -15,7 +15,7 @@ Paket: `com.kopru.app` • Ana sanatçı: NOKTASIZ
 
 AGP 9 built-in Kotlin ile KSP'nin ürettiği kaynak dizinlerini kaydetme uyumluluğu için `gradle.properties` içinde geçici `android.disallowKotlinSourceSets=false` ayarı bulunur. Bu ayar, KSP'nin Android Variant/SourceSet API geçişi tamamlanana kadar kullanılan uyumluluk çözümüdür.
 Android Studio'da bu klasörü açın. JDK 17 ve Android SDK Platform 37 kurulu olmalıdır. Compose BOM `2026.09.00` sürümüne sabitlenmiştir; `2026.11.01` BOM'unun getirdiği Compose 1.13.0 bağımlılıkları API 37.1 gerektirdiği için API 37.0 ile AAR metadata kontrolünde başarısız oluyordu.
-Depoda Gradle wrapper bootstrap dosyaları bulunmadığından CI, Gradle 9.6.0 ile wrapper'ı üretir ve ardından birim testleri ile debug APK derlemesini çalıştırır.
+Depoda Gradle wrapper bootstrap dosyaları bulunmadığından CI, Gradle 9.6.0 ile wrapper'ı üretir ve ardından birim testleri ile debug APK derlemesini çalıştırır. Room KSP işlemcisi `KOPRU/app/schemas` dizinine sürümlü veritabanı şeması üretir; CI bu JSON şemasını ayrıca `kopru-room-schema` artifact'i olarak 90 gün saklar.
 
 Yerel ilk kurulum (sistem Gradle 9.6.0 kurulu olmalıdır):
 ```bash
@@ -28,6 +28,7 @@ GitHub Actions iş akışı: `.github/workflows/android.yml`
 - Pull request ve `main` push işlemlerinde birim testleri çalıştırır.
 - Başarılı testten sonra debug APK üretir.
 - APK'yı 14 gün saklanan `kopru-debug-apk` artifact'i olarak yayımlar.
+- Room şema JSON çıktısını 90 gün saklanan `kopru-room-schema` artifact'i olarak yayımlar.
 
 CI, `testDebugUnitTest` ve `assembleDebug` adımlarını çalıştırır. Başarılı bir CI sonucu alınmadan derleme veya APK üretimi başarılı kabul edilmez.
 
