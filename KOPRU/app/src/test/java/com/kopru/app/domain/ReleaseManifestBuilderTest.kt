@@ -34,6 +34,9 @@ class ReleaseManifestBuilderTest {
         assertTrue(json.contains("Köprü \\\"Gece\\\""))
         assertTrue(json.contains("Satır\\\\nİçi"))
         assertTrue(json.contains("\"audioMimeType\": \"audio/wav\""))
+        assertTrue(json.contains("\"path\": \"artwork/cover.jpg\""))
+        assertTrue(json.contains("\"audioPath\": \"audio/01_Sat_r_n_i.wav\""))
+        assertTrue(!json.contains("content://"))
         assertTrue(json.contains("\"artworkWidth\": 3000") || json.contains("\"width\": 3000"))
     }
 }
