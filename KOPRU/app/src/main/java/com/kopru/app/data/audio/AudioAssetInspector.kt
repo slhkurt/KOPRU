@@ -72,5 +72,5 @@ object AudioAssetInspector {
     }
 
     private fun MediaFormat.intOrNull(key: String): Int? =
-        if (containsKey(key)) getInteger(key).takeIf { it > 0 } else null
+        runCatching { getInteger(key).takeIf { it > 0 } }.getOrNull()
 }
