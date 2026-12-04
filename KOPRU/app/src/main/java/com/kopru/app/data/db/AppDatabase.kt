@@ -32,7 +32,13 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_2_3 = object : Migration(2, 3) {\n            override fun migrate(db: SupportSQLiteDatabase) {\n                db.execSQL("ALTER TABLE release_batches ADD COLUMN ddexReleaseType TEXT")\n            }\n        }\n\n        @Volatile private var instance: AppDatabase? = null
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE release_batches ADD COLUMN ddexReleaseType TEXT")
+            }
+        }
+
+        @Volatile private var instance: AppDatabase? = null
         fun getInstance(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
                 context.applicationContext, AppDatabase::class.java, "kopru_database"
