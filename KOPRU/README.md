@@ -13,11 +13,11 @@ Paket: `com.kopru.app` • Ana sanatçı: NOKTASIZ
 
 ## Derleme ve test
 Android Studio'da bu klasörü açın. JDK 17 ve Android SDK Platform 37 kurulu olmalıdır.
-Depoda Gradle wrapper bootstrap dosyaları bulunmadığından CI, Gradle 9.8.2 ile wrapper'ı üretir ve ardından birim testleri ile debug APK derlemesini çalıştırır.
+Depoda Gradle wrapper bootstrap dosyaları bulunmadığından CI, Gradle 9.5.0 ile wrapper'ı üretir ve ardından birim testleri ile debug APK derlemesini çalıştırır.
 
-Yerel ilk kurulum (sistem Gradle 9.8.2 kurulu olmalıdır):
+Yerel ilk kurulum (sistem Gradle 9.5.0 kurulu olmalıdır):
 ```bash
-gradle wrapper --gradle-version 9.8.2 --distribution-type bin
+gradle wrapper --gradle-version 9.5.0 --distribution-type bin
 ./gradlew --no-daemon testDebugUnitTest
 ./gradlew --no-daemon assembleDebug
 ```
