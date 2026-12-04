@@ -1,8 +1,24 @@
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.process.CommandLineArgumentProvider
+import java.io.File
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
+
+class RoomSchemaArgProvider(
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    val schemaDir: File
+) : CommandLineArgumentProvider {
+    override fun asArguments(): Iterable<String> =
+        listOf("room.schemaLocation=${schemaDir.absolutePath}")
+}
+
 android {
     namespace = "com.kopru.app"
     compileSdk = 37
@@ -20,9 +36,10 @@ android {
     }
 }
 
-// Keep Room's versioned schema snapshots in source control so migrations can be reviewed.
+// Declare the schema directory as a Gradle task input/output for reliable cached builds.
+val roomSchemaDirectory = layout.projectDirectory.dir("schemas").asFile.apply { mkdirs() }
 ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
+    arg(RoomSchemaArgProvider(roomSchemaDirectory))
 }
 
 dependencies {
