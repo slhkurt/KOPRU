@@ -118,4 +118,29 @@ class RouteNoteHandoffBuilderTest {
         assertTrue(csv.contains("\"Salih Kurt\""))
     }
 
+    @Test
+    fun metadataCsvIncludesEditableFeaturingAndTrackCredits() {
+        val release = ReleaseBatchEntity(
+            title = "Credits",
+            releaseDateEpoch = 1796342400000
+        )
+        val track = TrackItemEntity(
+            releaseId = release.id,
+            trackNumber = 1,
+            title = "Collaboration",
+            audioMimeType = "audio/mpeg",
+            featuringArtists = "Guest Artist",
+            composers = "Composer One, Composer Two",
+            lyricists = "Writer One",
+            producers = "Producer One"
+        )
+
+        val csv = RouteNoteHandoffBuilder.buildMetadataCsv(release, listOf(track))
+
+        assertTrue(csv.contains("\"featuring_artists\""))
+        assertTrue(csv.contains("\"Guest Artist\""))
+        assertTrue(csv.contains("\"Composer One, Composer Two\""))
+        assertTrue(csv.contains("\"Writer One\""))
+        assertTrue(csv.contains("\"Producer One\""))
+    }
 }
