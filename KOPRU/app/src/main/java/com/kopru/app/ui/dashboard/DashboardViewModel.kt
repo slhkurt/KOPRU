@@ -169,10 +169,17 @@ class DashboardViewModel(
         }
     }
 
-    fun saveTrackMetadata(track: TrackItemEntity, title: String, isrc: String) {
+    fun saveTrackMetadata(
+        track: TrackItemEntity, title: String, isrc: String,
+        featuringArtists: String, composers: String, lyricists: String, producers: String
+    ) {
         viewModelScope.launch {
-            runCatching { repository.updateTrackMetadata(track, title, isrc) }
-                .onSuccess { _message.value = "Parça bilgileri kaydedildi." }
+            runCatching {
+                repository.updateTrackMetadata(
+                    track, title, isrc, featuringArtists, composers, lyricists, producers
+                )
+            }
+                .onSuccess { _message.value = "Parça künyesi ve eser kredileri kaydedildi." }
                 .onFailure { _message.value = it.message ?: "Parça bilgileri kaydedilemedi." }
         }
     }
