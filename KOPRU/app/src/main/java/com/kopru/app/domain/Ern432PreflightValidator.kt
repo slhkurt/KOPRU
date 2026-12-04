@@ -20,7 +20,7 @@ data class Ern432PreflightReport(val issues: List<Ern432PreflightIssue>) {
 object Ern432PreflightValidator {
     const val NAMESPACE = "http://ddex.net/xml/ern/432"
     const val SCHEMA_LOCATION = "http://ddex.net/xml/ern/432/release-notification.xsd"
-    const val AVS_VERSION_ID = "4"
+    const val AVS_VERSION_ID = "6"
 
     private val dpidPattern = Regex("^PADPIDA[A-Z0-9]+$")
     private val languagePattern = Regex(
