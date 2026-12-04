@@ -49,6 +49,27 @@ object ReleaseManifestBuilder {
         }
     }
 
+    fun artworkEntryPath(release: ReleaseBatchEntity): String? = when (release.artworkMimeType) {
+        "image/jpeg" -> "artwork/cover.jpg"
+        "image/png" -> "artwork/cover.png"
+        else -> null
+    }
+
+    fun audioEntryPath(track: TrackItemEntity): String {
+        val extension = when (track.audioMimeType?.lowercase()) {
+            "audio/wav", "audio/x-wav", "audio/wave" -> "wav"
+            "audio/flac", "audio/x-flac" -> "flac"
+            "audio/mpeg", "audio/mp3" -> "mp3"
+            "audio/aac", "audio/aacp" -> "aac"
+            "audio/ogg", "application/ogg" -> "ogg"
+            "audio/mp4", "audio/x-m4a" -> "m4a"
+            else -> error("Ses dosyası MIME türü tanınmıyor: ${track.audioMimeType}")
+        }
+        val safeTitle = track.title.replace(Regex("[^A-Za-z0-9._-]+"), "_")
+            .trim('_').take(60).ifBlank { "track" }
+        return "audio/${track.trackNumber.toString().padStart(2, '0')}_$safeTitle.$extension"
+    }
+
     private fun nullable(value: String?): String =
         value?.let { "\"" + escape(it) + "\"" } ?: "null"
 
