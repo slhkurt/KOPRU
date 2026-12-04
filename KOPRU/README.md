@@ -120,10 +120,11 @@ DDEX ERN 4.3.2 standardı, MessageHeader alanları ve Implementation Licence ger
 - 1–6 parça ve kesintisiz track number kontrolü mapping builder içinde yeniden uygulanır
 - URI gibi cihaza özel content:// adresleri dışa çıkan eşleme JSON'una yazılmaz
 - Dashboard DDEX ön kontrol penceresine eşleme planı önizlemesi bağlandı
+- ZIP staging arşivine `manifest/ern-mapping-plan.json` eklendi; mevcut JSON release manifesti, kapak ve ses dosyalarıyla aynı arşivde taşınır
 - Builder için başarılı eşleme ve hatalı ses/parça sırası senaryolarını kapsayan birim testleri eklendi
 
 ### Aşama 8 sınırı
-Çıktı `KOPRU_ERN432_MAPPING_PLAN_V1` biçiminde KÖPRÜ'ye özgü bir JSON envanteridir; DDEX XML değildir. Bu aşamada PartyList, ResourceList, ReleaseList XML serializasyonu, DDEX Release Profile/variant, DealList, XSD/AVS/Schematron doğrulaması ve DSP teslimatı tamamlanmamıştır. Referanslar KÖPRÜ içi geçici eşleme anahtarlarıdır; resmî DDEX LocalAnchor ID'leri olarak DSP'ye gönderilmemelidir.
+Çıktı `KOPRU_ERN432_MAPPING_PLAN_V1` biçiminde KÖPRÜ'ye özgü bir JSON envanteridir; DDEX XML değildir. Bu aşamada PartyList, ResourceList, ReleaseList XML serializasyonu, DDEX Release Profile/variant, DealList, XSD/AVS/Schematron doğrulaması ve DSP teslimatı tamamlanmamıştır. ZIP içine eklenen eşleme JSON'u yalnızca KÖPRÜ içi ön hazırlık verisidir; DDEX XML veya DSP'nin kabul edeceği metadata dosyası değildir. Referanslar KÖPRÜ içi geçici eşleme anahtarlarıdır; resmî DDEX LocalAnchor ID'leri olarak DSP'ye gönderilmemelidir.
 
 DDEX 4.3.2 resmî XSD'de NewReleaseMessage için MessageHeader, PartyList, ResourceList ve ReleaseList ana bölümleri sıralı olarak tanımlanır; DealList opsiyonel bölümdür. Release Profile ve DealTerms seçimi iş gereksinimine bağlıdır:
 - XSD: https://service.ddex.net/xml/ern/432/release-notification.xsd
