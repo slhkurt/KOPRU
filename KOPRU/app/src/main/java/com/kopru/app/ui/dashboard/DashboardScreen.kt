@@ -1,6 +1,7 @@
 package com.kopru.app.ui.dashboard
 
 import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +50,7 @@ import com.kopru.app.domain.Ern432MessageHeaderBuilder
 import com.kopru.app.domain.Ern432ReleaseMappingPlanBuilder
 import com.kopru.app.domain.Ern432NewReleaseMessageBuilder
 import com.kopru.app.data.repository.DashboardSnapshot
+import com.kopru.app.routenote.RouteNoteHandoffSession
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -71,6 +73,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     var showStreamDialog by remember { mutableStateOf(false) }
     var showCashFlowDialog by remember { mutableStateOf(false) }
     var ernReleaseId by remember { mutableStateOf<String?>(null) }
+    var routeNoteAssistReleaseId by remember { mutableStateOf<String?>(null) }
     val artistSettings by viewModel.settings.collectAsState()
     val streamMetrics by viewModel.streamMetrics.collectAsState()
     val cashFlows by viewModel.cashFlows.collectAsState()
@@ -116,7 +119,26 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
             onReadiness = { readinessReleaseId = it },
             onMetadata = { metadataReleaseId = it },
             onExport = { id -> exportReleaseId = id; archivePicker.launch("KOPRU_RouteNote_Aktarim_Paketi.zip") },
-            onErnPreflight = { ernReleaseId = it }
+            onErnPreflight = { ernReleaseId = it },
+            onRouteNoteAssist = { id ->
+                state.releases.firstOrNull { it.id == id }?.let { release ->
+                    RouteNoteHandoffSession.stage(context, release, artistSettings)
+                    routeNoteAssistReleaseId = id
+                }
+            }
+        )
+    }
+
+    routeNoteAssistReleaseId?.let { id ->
+        val release = state.releases.firstOrNull { it.id == id }
+        if (release == null) routeNoteAssistReleaseId = null
+        else RouteNoteAssistDialog(
+            releaseTitle = release.title,
+            onOpenSettings = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+            onOpenRouteNote = {
+                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.routenote.com/")))
+            },
+            onDismiss = { routeNoteAssistReleaseId = null }
         )
     }
 
@@ -219,7 +241,8 @@ private fun DashboardContent(
     onReadiness: (String) -> Unit,
     onMetadata: (String) -> Unit,
     onExport: (String) -> Unit,
-    onErnPreflight: (String) -> Unit
+    onErnPreflight: (String) -> Unit,
+    onRouteNoteAssist: (String) -> Unit
 ) {
     val currency = remember { NumberFormat.getCurrencyInstance(Locale("tr", "TR")) }
     LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -291,6 +314,7 @@ private fun DashboardContent(
                         }
                         Row {
                             TextButton(onClick = { onExport(release.id) }) { Text("RouteNote paketi oluştur") }
+                            TextButton(onClick = { onRouteNoteAssist(release.id) }) { Text("Alanları otomatik doldur") }
                             TextButton(onClick = { onDelete(release.id) }) { Text("Taslağı sil") }
                         }
                     }
@@ -299,6 +323,35 @@ private fun DashboardContent(
         }
         item { Spacer(Modifier.height(72.dp)) }
     }
+}
+
+@Composable
+private fun RouteNoteAssistDialog(
+    releaseTitle: String,
+    onOpenSettings: () -> Unit,
+    onOpenRouteNote: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("RouteNote alan yardımcısı") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("\"$releaseTitle\" yayınının künyesi cihazda 30 dakika süreyle hazırlandı.")
+                Text("1. KÖPRÜ alan yardımcısını Android Erişilebilirlik ayarlarından etkinleştir.")
+                Text("2. RouteNote sayfasını aç ve yayın künyesi alanlarına sırayla dokun. Tanınan alanlar otomatik doldurulur.")
+                Text("Parola, ödeme, hak sahipliği, sözleşme ve son gönderim alanlarına dokunulmaz. Ses/kapak yükleme ve son gönderim sende kalır.")
+                Text("Bu özellik yalnızca desteklenen mobil tarayıcılarda ve RouteNote sayfası algılandığında çalışır.")
+            }
+        },
+        confirmButton = {
+            Column {
+                TextButton(onClick = onOpenSettings) { Text("Erişilebilirlik ayarlarını aç") }
+                TextButton(onClick = onOpenRouteNote) { Text("RouteNote'u aç") }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Kapat") } }
+    )
 }
 
 @Composable
