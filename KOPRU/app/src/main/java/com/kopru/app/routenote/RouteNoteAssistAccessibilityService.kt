@@ -101,11 +101,12 @@ class RouteNoteAssistAccessibilityService : AccessibilityService() {
         var depth = 0
         val pattern = Regex("(?:track|song|par[cç]a)\\s*#?\\s*(\\d+)", RegexOption.IGNORE_CASE)
         while (current != null && depth < 3) {
+            val ancestor = current
             val text = buildString {
-                append(current.text ?: "").append(' ')
-                append(current.contentDescription ?: "").append(' ')
-                for (index in 0 until current.childCount.coerceAtMost(16)) {
-                    val child = current.getChild(index) ?: continue
+                append(ancestor.text ?: "").append(' ')
+                append(ancestor.contentDescription ?: "").append(' ')
+                for (index in 0 until ancestor.childCount.coerceAtMost(16)) {
+                    val child = ancestor.getChild(index) ?: continue
                     append(child.text ?: "").append(' ')
                     append(child.contentDescription ?: "").append(' ')
                     child.recycle()
@@ -113,7 +114,7 @@ class RouteNoteAssistAccessibilityService : AccessibilityService() {
             }
             val number = pattern.find(text)?.groupValues?.getOrNull(1)?.toIntOrNull()
             if (number != null && number in 1..count) return number - 1
-            current = current.parent
+            current = ancestor.parent
             depth++
         }
         return null
