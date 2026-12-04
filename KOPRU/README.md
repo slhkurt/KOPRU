@@ -188,3 +188,24 @@ DDEX kaynakları:
 - Arşivdeki gerçek içerik kaynak dosyadan staging sırasında alınan özetle uyuşmuyorsa kullanıcı hedefi açılmadan aktarım durdurulur.
 - JVM testleri başarılı arşiv, bozulmuş içerik, hatalı boyut, eksik girdi ve yinelenmiş ZIP girdisi senaryolarını kapsar.
 - Bu kontrol ZIP içindeki medya baytlarının bütünlüğünü doğrular; DDEX XSD/AVS, codec kalite şartları veya DSP kabulü yerine geçmez.
+
+## Aşama 20 — RouteNote aktarım paketi
+
+- Android MediaExtractor ile örnekleme hızı, kanal sayısı ve bitrate okunabildiğinde Room'a kaydedilir; RouteNote kontrol listesi bilinen uyumsuzlukları ve okunamayan değerleri ayrı gösterir.
+
+- Yayın ZIP arşivine `routenote/metadata.csv` eklendi: yayın künyesi, UPC, ℗/©, tür, dil, tarih, explicit bilgisi, parça sırası, sanatçı, ISRC ve ZIP içindeki ses dosyası yolları.
+- `routenote/UPLOAD_CHECKLIST.txt` RouteNote Android/web yükleme adımlarını ve kayıtlı ses/kapak teknik metadata kontrollerini içerir.
+- Dashboard dışa aktarım aksiyonu `RouteNote paketi oluştur` olarak adlandırıldı; üst çubuktan RouteNote resmi giriş sayfası açılabilir.
+- Başarılı dışa aktarım mesajı paketin oluşturulduğunu, ancak RouteNote'a gönderilmediğini açıkça belirtir.
+- Kayıtlı örnekleme/kanal/bitrate metadata'sı eksikse rapor kullanıcıyı RouteNote tarafında dosya özelliklerini doğrulamaya yönlendirir; bilinmeyen değerler uygunmuş gibi işaretlenmez.
+
+### Aşama 20 sınırı
+
+KÖPRÜ, RouteNote'a doğrudan yükleme veya moderasyona gönderim yapmaz. Kullanıcı ZIP'i dışa aktardıktan sonra içindeki ses ve kapak dosyalarını RouteNote Android uygulamasında/hesabında tek tek yüklemeli, mağaza/bölge seçimini ve sözleşme onayını kendisi tamamlamalıdır. RouteNote'un resmi Android uygulaması 20 Kasım 2026 itibarıyla uygulama içinden yayın oluşturma ve dosya yüklemeyi destekler. Harici uygulamaların kullanabileceği, herkese açık ve belgelenmiş bir yükleme API'si bu geliştirmede doğrulanmadı.
+
+RouteNote teknik yönergeleri:
+- https://support.routenote.com/kb-article/how-do-i-create-a-release-on-routenote/
+- https://support.routenote.com/kb-article/what-are-the-audio-file-requirements/
+- https://support.routenote.com/kb-article/what-are-the-album-artwork-requirements/
+- https://routenote.com/blog/create-releases-directly-in-routenote-app/
+- MediaExtractor her kapsayıcı/codec için bitrate alanını sunmayabilir; böyle bir durumda kontrol listesi değeri bilinmiyor olarak bırakır ve RouteNote tarafında doğrulama ister.

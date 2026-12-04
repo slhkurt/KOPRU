@@ -9,6 +9,7 @@ import com.kopru.app.domain.PackageArchiveVerifier
 import com.kopru.app.domain.PackageAssetDigest
 import com.kopru.app.domain.PackageIntegrityManifestBuilder
 import com.kopru.app.domain.ReleaseManifestBuilder
+import com.kopru.app.domain.RouteNoteHandoffBuilder
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
@@ -63,14 +64,15 @@ object ReleasePackageExporter {
             val zipFile = File(stagingDirectory, "release-package.zip")
             ZipOutputStream(FileOutputStream(zipFile).buffered()).use { zip ->
                 zip.putText("manifest/README.txt", if (ernXml == null) {
-                    "KOPRU yerel hazırlık arşividir. DDEX XML taslağı eklenmemiştir. DSP teslimatı veya XSD doğrulaması yapılmamıştır.\n"
+                    "KÖPRÜ yerel hazırlık arşividir. DDEX XML taslağı eklenmemiştir. DSP teslimatı veya XSD doğrulaması yapılmamıştır.\n"
                 } else {
-                    "KOPRU yerel hazırlık arşividir. metadata/ern-4.3.2.xml temel NewReleaseMessage taslağıdır; XSD/AVS/profile/Schematron doğrulaması veya DSP teslimatı yapılmamıştır.\n"
+                    "KÖPRÜ yerel hazırlık arşividir. metadata/ern-4.3.2.xml temel NewReleaseMessage taslağıdır; XSD/AVS/profile/Schematron doğrulaması veya DSP teslimatı yapılmamıştır.\n"
                 })
-                zip.putText("manifest/release.json",
-                    ReleaseManifestBuilder.build(release, tracks))
+                zip.putText("manifest/release.json", ReleaseManifestBuilder.build(release, tracks))
                 zip.putText("manifest/ern-mapping-plan.json",
                     Ern432ReleaseMappingPlanBuilder.build(release, tracks).json)
+                zip.putText("routenote/metadata.csv", RouteNoteHandoffBuilder.buildMetadataCsv(release, tracks))
+                zip.putText("routenote/UPLOAD_CHECKLIST.txt", RouteNoteHandoffBuilder.buildUploadChecklist(release, tracks))
                 if (ernXml != null) zip.putText("metadata/ern-4.3.2.xml", ernXml)
 
                 stagedAssets.forEach { asset ->
@@ -81,21 +83,16 @@ object ReleasePackageExporter {
                 val assetDigests = stagedAssets.map {
                     PackageAssetDigest(it.path, it.sizeBytes, it.sha256)
                 }
-                val integrityJson = PackageIntegrityManifestBuilder.build(assetDigests)
-                zip.putText("manifest/package-integrity.json", integrityJson)
+                zip.putText("manifest/package-integrity.json",
+                    PackageIntegrityManifestBuilder.build(assetDigests))
                 zip.finish()
             }
 
-            // Re-open the completed ZIP and hash its actual entries. Do not trust only the
-            // hashes calculated while staging the source files.
             PackageArchiveVerifier.verify(
                 zipFile,
                 stagedAssets.map { PackageAssetDigest(it.path, it.sizeBytes, it.sha256) }
             )
 
-            // Do not open/truncate the user's destination until all source files and the ZIP
-            // have been read and built successfully. This prevents source/metadata failures
-            // from leaving a partial archive at the selected destination.
             val output = resolver.openOutputStream(destination, "wt")
                 ?: error("Hedef arşiv dosyası oluşturulamadı.")
             output.use { target ->
@@ -126,9 +123,7 @@ object ReleasePackageExporter {
                         val read = source.read(buffer)
                         if (read < 0) break
                         totalBytes += read
-                        require(totalBytes <= maxBytes) {
-                            "Dosya boyut sınırını aşıyor: $entryName"
-                        }
+                        require(totalBytes <= maxBytes) { "Dosya boyut sınırını aşıyor: $entryName" }
                         digest.update(buffer, 0, read)
                         target.write(buffer, 0, read)
                     }
