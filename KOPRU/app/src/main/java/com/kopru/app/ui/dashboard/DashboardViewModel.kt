@@ -4,8 +4,11 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kopru.app.data.artwork.ArtworkAssetInspector
 import com.kopru.app.data.audio.AudioAssetInspector
+import com.kopru.app.data.db.entity.ReleaseBatchEntity
 import com.kopru.app.data.db.entity.TrackItemEntity
+import com.kopru.app.data.export.ReleasePackageExporter
 import com.kopru.app.data.repository.DashboardSnapshot
 import com.kopru.app.data.repository.ReleaseRepository
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +37,45 @@ class DashboardViewModel(private val repository: ReleaseRepository) : ViewModel(
         }
     }
 
+    fun saveReleaseMetadata(
+        release: ReleaseBatchEntity,
+        title: String,
+        artist: String,
+        upc: String,
+        label: String,
+        pLine: String,
+        cLine: String,
+        genre: String,
+        language: String,
+        explicit: Boolean,
+        aiDisclosure: String
+    ) {
+        viewModelScope.launch {
+            runCatching {
+                repository.updateReleaseMetadata(
+                    release, title, artist, upc, label, pLine, cLine,
+                    genre, language, explicit, aiDisclosure
+                )
+            }.onSuccess { _message.value = "Yayın künyesi kaydedildi." }
+                .onFailure { _message.value = it.message ?: "Yayın künyesi kaydedilemedi." }
+        }
+    }
+
+    fun selectArtwork(context: Context, release: ReleaseBatchEntity, uri: Uri) {
+        viewModelScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    val info = ArtworkAssetInspector.inspect(context, uri)
+                    repository.attachArtwork(
+                        release, info.uri.toString(), info.mimeType,
+                        info.width, info.height, info.sizeBytes
+                    )
+                }
+            }.onSuccess { _message.value = "Kapak görseli eklendi." }
+                .onFailure { _message.value = it.message ?: "Kapak görseli eklenemedi." }
+        }
+    }
+
     fun saveTrackMetadata(track: TrackItemEntity, title: String, isrc: String) {
         viewModelScope.launch {
             runCatching { repository.updateTrackMetadata(track, title, isrc) }
@@ -54,6 +96,19 @@ class DashboardViewModel(private val repository: ReleaseRepository) : ViewModel(
                 }
             }.onSuccess { _message.value = "Ses dosyası parça kaydına eklendi." }
                 .onFailure { _message.value = it.message ?: "Ses dosyası eklenemedi." }
+        }
+    }
+
+    fun exportPackage(context: Context, releaseId: String, destination: Uri) {
+        viewModelScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    val release = repository.getReleaseForExport(releaseId)
+                    val tracks = repository.getTracksForExport(releaseId)
+                    ReleasePackageExporter.export(context.contentResolver, destination, release, tracks)
+                }
+            }.onSuccess { _message.value = "Hazırlık arşivi dışa aktarıldı." }
+                .onFailure { _message.value = it.message ?: "Arşiv dışa aktarılamadı." }
         }
     }
 
