@@ -5,6 +5,7 @@ import android.net.Uri
 import com.kopru.app.data.db.entity.ReleaseBatchEntity
 import com.kopru.app.data.db.entity.TrackItemEntity
 import com.kopru.app.domain.Ern432ReleaseMappingPlanBuilder
+import com.kopru.app.domain.PackageArchiveVerifier
 import com.kopru.app.domain.PackageAssetDigest
 import com.kopru.app.domain.PackageIntegrityManifestBuilder
 import com.kopru.app.domain.ReleaseManifestBuilder
@@ -77,12 +78,20 @@ object ReleasePackageExporter {
                     asset.file.inputStream().buffered().use { it.copyTo(zip) }
                     zip.closeEntry()
                 }
-                val integrityJson = PackageIntegrityManifestBuilder.build(
-                    stagedAssets.map { PackageAssetDigest(it.path, it.sizeBytes, it.sha256) }
-                )
+                val assetDigests = stagedAssets.map {
+                    PackageAssetDigest(it.path, it.sizeBytes, it.sha256)
+                }
+                val integrityJson = PackageIntegrityManifestBuilder.build(assetDigests)
                 zip.putText("manifest/package-integrity.json", integrityJson)
                 zip.finish()
             }
+
+            // Re-open the completed ZIP and hash its actual entries. Do not trust only the
+            // hashes calculated while staging the source files.
+            PackageArchiveVerifier.verify(
+                zipFile,
+                stagedAssets.map { PackageAssetDigest(it.path, it.sizeBytes, it.sha256) }
+            )
 
             // Do not open/truncate the user's destination until all source files and the ZIP
             // have been read and built successfully. This prevents source/metadata failures
