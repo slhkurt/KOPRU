@@ -190,13 +190,19 @@ class ReleaseRepository(
         ))
     }
 
-    suspend fun attachAudio(track: TrackItemEntity, uri: String, mimeType: String, durationMs: Long) {
+    suspend fun attachAudio(
+        track: TrackItemEntity, uri: String, mimeType: String, durationMs: Long,
+        sampleRateHz: Int?, channelCount: Int?, bitrateBps: Int?
+    ) {
         require(durationMs > 0) { "Ses süresi geçersiz." }
         val current = trackDao.getById(track.id) ?: error("Parça bulunamadı.")
         trackDao.upsert(current.copy(
             audioUri = uri,
             audioMimeType = mimeType,
             audioDurationMs = durationMs,
+            sampleRateHz = sampleRateHz,
+            channelCount = channelCount,
+            bitrateBps = bitrateBps,
             updatedAtEpoch = System.currentTimeMillis()
         ))
     }
