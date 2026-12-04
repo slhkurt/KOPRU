@@ -25,7 +25,7 @@ object ReleaseManifestBuilder {
             appendLine("    \"aiDisclosure\": \"${escape(release.aiDisclosure)}\"")
             appendLine("  },")
             appendLine("  \"artwork\": {")
-            appendLine("    \"uri\": ${nullable(release.artworkUri)},")
+            appendLine("    \"path\": ${nullable(artworkEntryPath(release))},")
             appendLine("    \"mimeType\": ${nullable(release.artworkMimeType)},")
             appendLine("    \"width\": ${release.artworkWidth ?: "null"},")
             appendLine("    \"height\": ${release.artworkHeight ?: "null"},")
@@ -39,7 +39,8 @@ object ReleaseManifestBuilder {
                 appendLine("      \"primaryArtist\": \"${escape(track.primaryArtist)}\",")
                 appendLine("      \"isrc\": ${nullable(track.isrc)},")
                 appendLine("      \"audioMimeType\": ${nullable(track.audioMimeType)},")
-                appendLine("      \"audioDurationMs\": ${track.audioDurationMs ?: "null"}")
+                appendLine("      \"audioDurationMs\": ${track.audioDurationMs ?: "null"},")
+                appendLine("      \"audioPath\": ${nullable(audioEntryPath(track))}")
                 append("    }")
                 if (index != sorted.lastIndex) append(',')
                 appendLine()
@@ -71,7 +72,7 @@ object ReleaseManifestBuilder {
     }
 
     private fun nullable(value: String?): String =
-        value?.let { "\"" + escape(it) + "\"" } ?: "null"
+        value?.let { "\""+ escape(it) +"\"" } ?: "null"
 
     private fun escape(value: String): String = buildString {
         value.forEach { ch ->
