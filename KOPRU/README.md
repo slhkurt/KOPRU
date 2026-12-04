@@ -15,7 +15,7 @@ Paket: `com.kopru.app` • Ana sanatçı: NOKTASIZ
 
 AGP 9 built-in Kotlin ile KSP'nin ürettiği kaynak dizinlerini kaydetme uyumluluğu için `gradle.properties` içinde geçici `android.disallowKotlinSourceSets=false` ayarı bulunur. Bu ayar, KSP'nin Android Variant/SourceSet API geçişi tamamlanana kadar kullanılan uyumluluk çözümüdür.
 Android Studio'da bu klasörü açın. JDK 17 ve Android SDK Platform 37 kurulu olmalıdır. Compose BOM `2026.09.00` sürümüne sabitlenmiştir; `2026.11.01` BOM'unun getirdiği Compose 1.13.0 bağımlılıkları API 37.1 gerektirdiği için API 37.0 ile AAR metadata kontrolünde başarısız oluyordu.
-Depoda Gradle wrapper bootstrap dosyaları bulunmadığından CI, Gradle 9.6.0 ile wrapper'ı üretir ve ardından birim testleri ile debug APK derlemesini çalıştırır. Room KSP işlemcisi `KOPRU/app/schemas` dizinine sürümlü veritabanı şeması üretir; CI bu JSON şemasını ayrıca `kopru-room-schema` artifact'i olarak 90 gün saklar.
+Depoda Gradle wrapper bootstrap dosyaları bulunmadığından CI, Gradle 9.6.0 ile wrapper'ı üretir ve ardından birim testleri ile debug APK derlemesini çalıştırır. Room KSP işlemcisi `KOPRU/app/schemas` dizinine veritabanı şeması üretir. Şema dizini Gradle `CommandLineArgumentProvider` üzerinden görev girdisi olarak tanımlıdır; CI iç içe klasörlerdeki JSON şemalarını `kopru-room-schema` artifact'i olarak 90 gün saklar. Şema JSON'ları henüz Git deposuna commit edilmiş değildir.
 
 Yerel ilk kurulum (sistem Gradle 9.6.0 kurulu olmalıdır):
 ```bash
@@ -49,7 +49,7 @@ chmod +x scripts/sync_github.sh
 ## Aşama 3 — Parça varlıkları ve metadata
 - Yayın detay penceresinde parça adı ve ISRC düzenleme
 - ISRC normalize etme ve 12 karakterli biçim kontrolü
-- Android belge seçici ile ses dosyası seçme; URI okuma iznini kalıcılaştırma denemesi
+- Android belge seçici ile ses dosyası seçme; kalıcı okuma izni alınamazsa URI'nin kaydedilmesini durdurma ve kullanıcıya anlaşılır hata gösterme
 - WAV, FLAC, MP3, AAC, OGG ve M4A MIME türleri için izin listesi
 - Ses süresi ve dosya boyutu kontrolü (500 MB üst sınırı)
 - Ses URI'si, MIME türü ve süre bilgisini Room parça kaydına bağlama
@@ -164,3 +164,10 @@ Room migration:
 DDEX kaynakları:
 - ERN 4.3.2 XSD: https://service.ddex.net/xml/ern/432/release-notification.xsd
 - ERN 4.3.2 Release Profile standardı ve DisplayArtist rehberi: https://service.ddex.net/doc/Standards/ERN431/ERN-3306%20-%20ERN%20Part%202%20Release%20profiles%20v2.3.1.pdf
+
+
+## Aşama 17 — Belge erişim güvenliği
+- Kapak ve ses dosyası seçiminde kalıcı okuma izni artık sessizce yutulmaz.
+- Sağlayıcı kalıcı izin vermediğinde dosya URI'si veritabanına yazılmaz; kullanıcıya dosyayı yerel klasöre taşıyıp yeniden seçmesi gerektiği bildirilir.
+- Room schema dizini Gradle'ın izlediği bir `CommandLineArgumentProvider` girdisi olarak tanımlanır.
+- CI Room schema artifact deseni iç içe paket dizinlerini kapsar.
