@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -284,4 +285,54 @@ private fun TrackAssetEditor(track: TrackItemEntity, viewModel: DashboardViewMod
             }
         }
     }
+}
+
+
+@Composable
+private fun ReleaseReadinessDialog(
+    release: ReleaseBatchEntity,
+    viewModel: DashboardViewModel,
+    onDismiss: () -> Unit
+) {
+    val tracks by viewModel.observeTracks(release.id).collectAsState(initial = emptyList())
+    val report = remember(release, tracks) {
+        ReleaseReadinessValidator.validate(release, tracks)
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Dağıtım öncesi kontrol") },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    if (report.isReady) "Ön kontrol: engelleyici eksik yok"
+                    else "Ön kontrol: ${report.blockerCount} engelleyici eksik",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (report.isReady) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.error
+                )
+                Text("Uyarı: ${report.warningCount}")
+                if (report.issues.isEmpty()) {
+                    Text("Kontrol edilen alanlarda eksik bulunmadı.")
+                } else {
+                    report.issues.forEach { issue ->
+                        Text(
+                            (if (issue.severity == ReadinessSeverity.BLOCKER) "• Eksik: " else "• Uyarı: ") + issue.message,
+                            color = if (issue.severity == ReadinessSeverity.BLOCKER)
+                                MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Text(
+                    "Bu yerel ön kontroldür. Dağıtım sağlayıcısının teknik şartnamesi, hak sahipliği incelemesi, ses kalite kontrolü ve DDEX şema doğrulamasının yerine geçmez.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Kapat") } }
+    )
 }
