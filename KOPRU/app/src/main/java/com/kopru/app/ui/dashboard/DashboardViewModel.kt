@@ -160,5 +160,7 @@ class DashboardViewModel(
         }
     }
 
+    fun reportMessage(message: String) { _message.value = message }
+
     fun clearMessage() { _message.value = null }
 }
