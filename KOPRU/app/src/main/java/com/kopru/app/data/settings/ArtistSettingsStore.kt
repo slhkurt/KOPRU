@@ -11,6 +11,10 @@ private val Context.artistSettingsDataStore by preferencesDataStore(name = "arti
 
 data class ArtistSettings(
     val artistName: String = "NOKTASIZ",
+    val legalName: String = "Salih Kurt",
+    val contactEmail: String = "noktasizx@gmail.com",
+    val defaultComposer: String = "Salih Kurt",
+    val defaultLyricist: String = "Salih Kurt",
     val labelName: String = "",
     val phonogramCopyright: String = "",
     val copyright: String = "",
@@ -26,6 +30,10 @@ data class ArtistSettings(
 class ArtistSettingsStore(private val context: Context) {
     private object Keys {
         val artist = stringPreferencesKey("artist_name")
+        val legalName = stringPreferencesKey("legal_name")
+        val contactEmail = stringPreferencesKey("contact_email")
+        val defaultComposer = stringPreferencesKey("default_composer")
+        val defaultLyricist = stringPreferencesKey("default_lyricist")
         val label = stringPreferencesKey("label_name")
         val p = stringPreferencesKey("phonogram_copyright")
         val c = stringPreferencesKey("copyright")
@@ -41,6 +49,10 @@ class ArtistSettingsStore(private val context: Context) {
     val settings: Flow<ArtistSettings> = context.artistSettingsDataStore.data.map { p ->
         ArtistSettings(
             artistName = p[Keys.artist] ?: "NOKTASIZ",
+            legalName = p[Keys.legalName] ?: "Salih Kurt",
+            contactEmail = p[Keys.contactEmail] ?: "noktasizx@gmail.com",
+            defaultComposer = p[Keys.defaultComposer] ?: "Salih Kurt",
+            defaultLyricist = p[Keys.defaultLyricist] ?: "Salih Kurt",
             labelName = p[Keys.label] ?: "",
             phonogramCopyright = p[Keys.p] ?: "",
             copyright = p[Keys.c] ?: "",
@@ -56,9 +68,15 @@ class ArtistSettingsStore(private val context: Context) {
 
     suspend fun update(value: ArtistSettings) {
         require(value.artistName.isNotBlank()) { "Sanatçı adı boş olamaz." }
+        require(value.legalName.isNotBlank()) { "Yasal ad boş olamaz." }
+        require(value.contactEmail.contains("@")) { "İletişim e-postası geçersiz." }
         require(value.currencyCode == "TRY") { "Bu sürümde para birimi TRY olmalıdır." }
         context.artistSettingsDataStore.edit { p ->
             p[Keys.artist] = value.artistName.trim()
+            p[Keys.legalName] = value.legalName.trim()
+            p[Keys.contactEmail] = value.contactEmail.trim()
+            p[Keys.defaultComposer] = value.defaultComposer.trim()
+            p[Keys.defaultLyricist] = value.defaultLyricist.trim()
             p[Keys.label] = value.labelName.trim()
             p[Keys.p] = value.phonogramCopyright.trim()
             p[Keys.c] = value.copyright.trim()
