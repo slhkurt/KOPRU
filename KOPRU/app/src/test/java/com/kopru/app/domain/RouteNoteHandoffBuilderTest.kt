@@ -83,4 +83,38 @@ class RouteNoteHandoffBuilderTest {
 
         assertTrue(checklist.contains("DÜZELT (48000 Hz)"))
     }
+    @Test
+    fun metadataCsvUsesArtistProfileDefaultsForCreditsAndCopyright() {
+        val release = ReleaseBatchEntity(
+            title = "Profile defaults",
+            primaryArtist = "",
+            releaseDateEpoch = 1796342400000
+        )
+        val track = TrackItemEntity(
+            releaseId = release.id,
+            trackNumber = 1,
+            title = "Default credits",
+            primaryArtist = "",
+            composers = "",
+            lyricists = ""
+        )
+        val profile = com.kopru.app.data.settings.ArtistSettings(
+            artistName = "NOKTASIZ",
+            legalName = "Salih Kurt",
+            contactEmail = "noktasizx@gmail.com",
+            defaultComposer = "Salih Kurt",
+            defaultLyricist = "Salih Kurt",
+            labelName = "NOKTASIZ Records",
+            phonogramCopyright = "2026 Salih Kurt",
+            copyright = "2026 Salih Kurt"
+        )
+
+        val csv = RouteNoteHandoffBuilder.buildMetadataCsv(release, listOf(track), profile)
+
+        assertTrue(csv.contains("\\"noktasizx@gmail.com\\""))
+        assertTrue(csv.contains("\\"NOKTASIZ Records\\""))
+        assertTrue(csv.contains("\\"2026 Salih Kurt\\""))
+        assertTrue(csv.contains("\\"Salih Kurt\\""))
+    }
+
 }
