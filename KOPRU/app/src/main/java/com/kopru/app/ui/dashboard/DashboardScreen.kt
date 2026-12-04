@@ -114,7 +114,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
             onOpen = { selectedReleaseId = it },
             onReadiness = { readinessReleaseId = it },
             onMetadata = { metadataReleaseId = it },
-            onExport = { id -> exportReleaseId = id; archivePicker.launch("KOPRU_yayin_hazirlik.zip") },
+            onExport = { id -> exportReleaseId = id; archivePicker.launch("KOPRU_RouteNote_Aktarim_Paketi.zip") },
             onErnPreflight = { ernReleaseId = it }
         )
     }
