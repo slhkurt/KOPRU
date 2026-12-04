@@ -52,7 +52,7 @@ object ReleasePackageExporter {
             val stagedAssets = mutableListOf<StagedAsset>()
             stagedAssets += stageAsset(
                 resolver, Uri.parse(release.artworkUri), artworkPath,
-                20L * 1024 * 1024, stagingDirectory
+                25L * 1024 * 1024 - 1, stagingDirectory
             )
             tracks.sortedBy { it.trackNumber }.forEach { track ->
                 val audioUri = track.audioUri ?: error("${track.trackNumber}. parçanın ses dosyası eksik.")
