@@ -81,7 +81,8 @@ class ReleaseRepository(
         require(cleanArtist.isNotEmpty()) { "Sanatçı adı boş bırakılamaz." }
         val normalizedUpc = upc.trim().takeIf { it.isNotEmpty() }?.let(Gs1CodeValidator::requireValid)
         require(aiDisclosure in setOf("NOT_USED", "USED", "NOT_DECLARED")) { "AI beyanı NOT_USED, USED veya NOT_DECLARED olmalıdır." }
-        releaseDao.upsert(release.copy(
+        val current = releaseDao.getById(release.id) ?: error("Yayın bulunamadı.")
+        releaseDao.upsert(current.copy(
             title = cleanTitle,
             primaryArtist = cleanArtist,
             upc = normalizedUpc,
@@ -107,7 +108,8 @@ class ReleaseRepository(
         require(width == height && width >= 1400) { "Kapak kare ve en az 1400×1400 piksel olmalıdır." }
         require(mimeType in setOf("image/jpeg", "image/png")) { "Kapak JPEG veya PNG olmalıdır." }
         require(sizeBytes in 1..(20L * 1024 * 1024)) { "Kapak 20 MB sınırını aşamaz." }
-        releaseDao.upsert(release.copy(
+        val current = releaseDao.getById(release.id) ?: error("Yayın bulunamadı.")
+        releaseDao.upsert(current.copy(
             artworkUri = uri,
             artworkMimeType = mimeType,
             artworkWidth = width,
