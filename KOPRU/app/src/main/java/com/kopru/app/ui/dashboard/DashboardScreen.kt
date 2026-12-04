@@ -43,6 +43,7 @@ import com.kopru.app.data.db.entity.ReleaseBatchEntity
 import com.kopru.app.domain.ReleaseReadinessValidator
 import com.kopru.app.domain.ReadinessSeverity
 import com.kopru.app.domain.Ern432PreflightValidator
+import com.kopru.app.domain.Ern432MessageHeaderBuilder
 import com.kopru.app.data.repository.DashboardSnapshot
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -528,6 +529,7 @@ private fun ErnPreflightDialog(
     val report = remember(release, tracks, settings) {
         Ern432PreflightValidator.validate(release, tracks, settings)
     }
+    var headerXml by remember(release.id) { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("ERN 4.3.2 ön kontrol") },
@@ -551,8 +553,17 @@ private fun ErnPreflightDialog(
                         else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                if (report.canCreateMessageDraft) {
+                    TextButton(onClick = {
+                        headerXml = runCatching { Ern432MessageHeaderBuilder.build(settings).xml }
+                            .getOrElse { "Başlık oluşturulamadı: ${it.message}" }
+                    }) { Text("MessageHeader XML önizle") }
+                }
+                headerXml?.let { xml ->
+                    Text(xml, style = MaterialTheme.typography.bodySmall)
+                }
                 Text(
-                    "Bu kontrol XML üretmez ve resmi XSD/AVS doğrulaması değildir. DSP profili, deal şartları ve gerçek DPID sahipliği ayrıca teyit edilmelidir.",
+                    "Bu çıktı yalnızca MessageHeader XML parçasıdır; tam NewReleaseMessage değildir ve resmi XSD/AVS doğrulaması yapılmamıştır. DSP profili, deal şartları ve gerçek DPID sahipliği ayrıca teyit edilmelidir.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
