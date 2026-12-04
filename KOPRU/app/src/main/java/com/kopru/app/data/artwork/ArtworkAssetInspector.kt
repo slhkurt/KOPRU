@@ -29,8 +29,8 @@ object ArtworkAssetInspector {
         } ?: error("Kapak dosyasının boyutu okunamadı.")
         require(size in 1..MAX_BYTES) { "Kapak görseli 20 MB sınırını aşamaz." }
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-            ?: error("Kapak görseli açılamadı.")
+        val input = resolver.openInputStream(uri) ?: error("Kapak görseli açılamadı.")
+        input.use { BitmapFactory.decodeStream(it, null, options) }
         require(options.outWidth > 0 && options.outHeight > 0) { "Görsel boyutları okunamadı." }
         require(options.outWidth == options.outHeight) { "Kapak görseli kare olmalıdır." }
         require(options.outWidth >= RECOMMENDED_MIN_EDGE) {
