@@ -180,3 +180,11 @@ DDEX kaynakları:
 - Kapak için 20 MB, ses dosyası başına 500 MB üst sınırı dışa aktarım sırasında tekrar uygulanır; sıfır bayt dosyalar reddedilir.
 - Geçici staging dosyaları başarı veya hata durumunda temizlenir.
 - SHA-256 envanteri dosyanın arşiv içindeki bayt bütünlüğünü kontrol etmeye yardımcı olur; DDEX imzası, codec/örnekleme kalite doğrulaması, sağlayıcı kabulü veya gerçek DSP teslimatı değildir.
+
+
+## Aşama 19 — ZIP arşivini hedefe aktarmadan önce yeniden doğrulama
+- ZIP tamamlandıktan sonra arşiv yeniden açılır; kapak ve ses girdileri arşiv içinden okunarak gerçek bayt uzunluğu ve SHA-256 özeti tekrar hesaplanır.
+- Eksik, yinelenmiş veya klasör olarak eklenmiş medya girdileri reddedilir.
+- Arşivdeki gerçek içerik kaynak dosyadan staging sırasında alınan özetle uyuşmuyorsa kullanıcı hedefi açılmadan aktarım durdurulur.
+- JVM testleri başarılı arşiv, bozulmuş içerik, hatalı boyut, eksik girdi ve yinelenmiş ZIP girdisi senaryolarını kapsar.
+- Bu kontrol ZIP içindeki medya baytlarının bütünlüğünü doğrular; DDEX XSD/AVS, codec kalite şartları veya DSP kabulü yerine geçmez.
