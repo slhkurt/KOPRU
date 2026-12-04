@@ -81,13 +81,13 @@ class RouteNoteAssistAccessibilityService : AccessibilityService() {
         var current: AccessibilityNodeInfo? = node
         var depth = 0
         while (current != null && depth < 4) {
-            current.text?.let(parts::add)
-            current.hintText?.let(parts::add)
-            current.contentDescription?.let(parts::add)
+            current.text?.toString()?.let { parts.add(it) }
+            current.hintText?.toString()?.let { parts.add(it) }
+            current.contentDescription?.toString()?.let { parts.add(it) }
             for (index in 0 until current.childCount.coerceAtMost(12)) {
                 val child = current.getChild(index) ?: continue
-                child.text?.let(parts::add)
-                child.contentDescription?.let(parts::add)
+                child.text?.toString()?.let { parts.add(it) }
+                child.contentDescription?.toString()?.let { parts.add(it) }
                 child.recycle()
             }
             current = current.parent
