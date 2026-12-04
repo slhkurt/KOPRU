@@ -57,4 +57,30 @@ class RouteNoteHandoffBuilderTest {
         assertTrue(checklist.contains("JPG DEĞİL"))
         assertTrue(checklist.contains("otomatik gönderilmemiştir"))
     }
+
+    @Test
+    fun checklistFlagsKnownSampleRateAndBitrateMismatches() {
+        val release = ReleaseBatchEntity(
+            title = "Test",
+            releaseDateEpoch = 1796342400000,
+            artworkMimeType = "image/jpeg",
+            artworkWidth = 3000,
+            artworkHeight = 3000,
+            artworkSizeBytes = 1000
+        )
+        val track = TrackItemEntity(
+            releaseId = release.id,
+            trackNumber = 1,
+            title = "Track",
+            audioMimeType = "audio/mpeg",
+            audioDurationMs = 1000,
+            sampleRateHz = 48000,
+            channelCount = 2,
+            bitrateBps = 256000
+        )
+
+        val checklist = RouteNoteHandoffBuilder.buildUploadChecklist(release, listOf(track))
+
+        assertTrue(checklist.contains("DÜZELT (48000 Hz)"))
+    }
 }
