@@ -19,14 +19,14 @@ object RouteNoteHandoffBuilder {
     ): String {
         val date = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(release.releaseDateEpoch))
         val headers = listOf(
-            "release_title", "release_artist", "label", "p_line", "c_line", "genre",
+            "release_title", "release_artist", "contact_email", "label", "p_line", "c_line", "genre",
             "language", "release_date", "upc", "explicit", "ai_disclosure",
             "track_number", "track_title", "track_version", "track_artist",
             "composer", "lyricist", "producer", "isrc", "audio_file"
         )
         val rows = tracks.sortedBy { it.trackNumber }.map { track ->
             listOf(
-                release.title, release.primaryArtist.ifBlank { profile.artistName },
+                release.title, release.primaryArtist.ifBlank { profile.artistName }, profile.contactEmail,
                 release.labelName.ifBlank { profile.labelName },
                 release.phonogramCopyright.ifBlank { profile.phonogramCopyright },
                 release.copyright.ifBlank { profile.copyright }, release.genre,
