@@ -74,11 +74,10 @@ class DashboardViewModel(
 
     fun saveArtistProfile(
         artist: String, legalName: String, email: String,
-        composer: String, lyricist: String, label: String, copyrightLines: String
+        composer: String, lyricist: String, label: String, pLine: String, cLine: String
     ) {
         viewModelScope.launch {
             runCatching {
-                val parts = copyrightLines.split('\u001f', limit = 2)
                 settingsStore.update(settings.value.copy(
                     artistName = artist.trim(),
                     legalName = legalName.trim(),
@@ -86,8 +85,8 @@ class DashboardViewModel(
                     defaultComposer = composer.trim(),
                     defaultLyricist = lyricist.trim(),
                     labelName = label.trim(),
-                    phonogramCopyright = parts.getOrElse(0) { "" }.trim(),
-                    copyright = parts.getOrElse(1) { "" }.trim()
+                    phonogramCopyright = pLine.trim(),
+                    copyright = cLine.trim()
                 ))
             }.onSuccess { _message.value = "Sanatçı profili ve RouteNote varsayılanları kaydedildi." }
                 .onFailure { _message.value = it.message ?: "Sanatçı profili kaydedilemedi." }
