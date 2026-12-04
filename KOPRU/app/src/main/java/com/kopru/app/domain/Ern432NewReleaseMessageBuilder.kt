@@ -58,7 +58,7 @@ object Ern432NewReleaseMessageBuilder {
         require(ordered.all { !it.audioUri.isNullOrBlank() && it.audioDurationMs != null && it.audioDurationMs > 0 }) {
             "Her parçanın ses dosyası ve süresi bulunmalıdır."
         }
-        require(ordered.all { !it.isrc.isNullOrBlank() && TrackMetadataValidator.normalizeIsrc(it.isrc.orEmpty()) != null }) {
+        require(ordered.all { runCatching { TrackMetadataValidator.normalizeIsrc(it.isrc.orEmpty()) }.getOrNull() != null }) {
             "Her parçaya geçerli ISRC girilmelidir."
         }
 
@@ -70,7 +70,7 @@ object Ern432NewReleaseMessageBuilder {
         val title = xml(release.title)
         val genre = xml(release.genre)
         val timestamp = DateTimeFormatter.ISO_INSTANT.format(createdAt)
-        val date = DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneOffset.UTC)
+        val artistNames = (listOf(release.primaryArtist) + ordered.map { it.primaryArtist })\n            .map { it.trim() }.distinct()\n        val artistPartyRefs = artistNames.mapIndexed { index, name -> name to "P_ARTIST_${index + 1}" }.toMap()\n        val date = DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneOffset.UTC)
             .format(Instant.ofEpochMilli(release.releaseDateEpoch))
 
         val xml = buildString {
@@ -86,7 +86,7 @@ object Ern432NewReleaseMessageBuilder {
             appendLine("    <MessageCreatedDateTime>$timestamp</MessageCreatedDateTime>")
             appendLine("  </MessageHeader>")
             appendLine("  <PartyList>")
-            appendLine("    <Party><PartyReference>P_ARTIST</PartyReference><PartyName><FullName>$artist</FullName></PartyName></Party>")
+            artistNames.forEach { name ->\n                val partyRef = artistPartyRefs.getValue(name)\n                appendLine("    <Party><PartyReference>$partyRef</PartyReference><PartyName><FullName>${xml(name)}</FullName></PartyName></Party>")\n            }
             appendLine("    <Party><PartyReference>P_LABEL</PartyReference><PartyName><FullName>$label</FullName></PartyName></Party>")
             appendLine("  </PartyList>")
             appendLine("  <ResourceList>")
