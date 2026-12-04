@@ -50,7 +50,7 @@ object ReleaseManifestBuilder {
     }
 
     private fun nullable(value: String?): String =
-        value?.let { "\"\${escape(it)}\"" } ?: "null"
+        value?.let { "\"" + escape(it) + "\"" } ?: "null"
 
     private fun escape(value: String): String = buildString {
         value.forEach { ch ->
