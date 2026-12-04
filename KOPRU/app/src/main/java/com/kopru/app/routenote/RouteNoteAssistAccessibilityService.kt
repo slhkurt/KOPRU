@@ -21,7 +21,7 @@ class RouteNoteAssistAccessibilityService : AccessibilityService() {
         if (event.packageName?.toString() !in supportedBrowsers) return
 
         val root = rootInActiveWindow ?: return
-        val pageText = root.toString().lowercase()
+        val pageText = collectVisibleText(root).lowercase()
         if (!pageText.contains("routenote")) return
 
         val fields = RouteNoteHandoffSession.fields(this) ?: return
@@ -52,6 +52,20 @@ class RouteNoteAssistAccessibilityService : AccessibilityService() {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value)
         }
         focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+    }
+
+    private fun collectVisibleText(node: AccessibilityNodeInfo): String {
+        val result = StringBuilder()
+        result.append(node.text ?: "")
+        result.append(" ")
+        result.append(node.contentDescription ?: "")
+        for (index in 0 until node.childCount) {
+            val child = node.getChild(index) ?: continue
+            result.append(" ")
+            result.append(collectVisibleText(child))
+            child.recycle()
+        }
+        return result.toString()
     }
 
     private fun findFocusedEditable(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
