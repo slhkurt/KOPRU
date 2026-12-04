@@ -12,7 +12,9 @@ class ReleaseReadinessValidatorTest {
         title = "Tekrar", primaryArtist = "NOKTASIZ", releaseDateEpoch = 1_800_000_000_000,
         upc = "4006381333931", labelName = "NOKTASIZ", phonogramCopyright = "2026 NOKTASIZ",
         copyright = "2026 NOKTASIZ", genre = "Electronic", language = "tr",
-        aiDisclosure = "NOT_USED", selectedPlatformsCsv = "spotify"
+        aiDisclosure = "NOT_USED", selectedPlatformsCsv = "spotify",
+        artworkUri = "content://art/1", artworkMimeType = "image/jpeg",
+        artworkWidth = 3000, artworkHeight = 3000, artworkSizeBytes = 1_000_000
     )
 
     private fun track() = TrackItemEntity(

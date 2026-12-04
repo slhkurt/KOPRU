@@ -44,6 +44,10 @@ object ReleaseReadinessValidator {
         if (release.copyright.isBlank()) blocker("release.cLine", "© eser/yayın hakkı bilgisi eksik.")
         if (release.genre.isBlank()) blocker("release.genre", "Tür bilgisi eksik.")
         if (release.language.isBlank()) blocker("release.language", "Dil bilgisi eksik.")
+        if (release.artworkUri.isNullOrBlank()) blocker("release.artwork", "Kapak görseli eklenmedi.")
+        if (release.artworkWidth != null && release.artworkHeight != null && release.artworkWidth != release.artworkHeight) {
+            blocker("release.artwork.shape", "Kapak görseli kare değil.")
+        }
 
         release.upc?.takeIf { it.isNotBlank() }?.let {
             if (!Gs1CodeValidator.isValid(it)) blocker("release.upc", "UPC/EAN biçimi veya kontrol hanesi geçersiz.")

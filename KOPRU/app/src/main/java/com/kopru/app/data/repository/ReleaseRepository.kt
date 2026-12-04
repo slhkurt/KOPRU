@@ -6,6 +6,7 @@ import com.kopru.app.data.db.dao.StreamMetricDao
 import com.kopru.app.data.db.dao.TrackItemDao
 import com.kopru.app.data.db.entity.ReleaseBatchEntity
 import com.kopru.app.data.db.entity.TrackItemEntity
+import com.kopru.app.domain.Gs1CodeValidator
 import com.kopru.app.domain.ReleaseInputValidator
 import com.kopru.app.domain.TrackMetadataValidator
 import kotlinx.coroutines.flow.Flow
@@ -61,19 +62,82 @@ class ReleaseRepository(
         releaseDao.saveWithTracks(release, tracks)
     }
 
+    suspend fun updateReleaseMetadata(
+        release: ReleaseBatchEntity,
+        title: String,
+        primaryArtist: String,
+        upc: String,
+        labelName: String,
+        phonogramCopyright: String,
+        copyright: String,
+        genre: String,
+        language: String,
+        isExplicit: Boolean,
+        aiDisclosure: String
+    ) {
+        val cleanTitle = title.trim()
+        val cleanArtist = primaryArtist.trim()
+        require(cleanTitle.isNotEmpty()) { "Yayın adı boş bırakılamaz." }
+        require(cleanArtist.isNotEmpty()) { "Sanatçı adı boş bırakılamaz." }
+        val normalizedUpc = upc.trim().takeIf { it.isNotEmpty() }?.let(Gs1CodeValidator::requireValid)
+        require(aiDisclosure in setOf("NOT_USED", "USED", "NOT_DECLARED")) { "AI beyanı NOT_USED, USED veya NOT_DECLARED olmalıdır." }
+        val current = releaseDao.getById(release.id) ?: error("Yayın bulunamadı.")
+        releaseDao.upsert(current.copy(
+            title = cleanTitle,
+            primaryArtist = cleanArtist,
+            upc = normalizedUpc,
+            labelName = labelName.trim(),
+            phonogramCopyright = phonogramCopyright.trim(),
+            copyright = copyright.trim(),
+            genre = genre.trim(),
+            language = language.trim(),
+            isExplicit = isExplicit,
+            aiDisclosure = aiDisclosure,
+            updatedAtEpoch = System.currentTimeMillis()
+        ))
+    }
+
+    suspend fun attachArtwork(
+        release: ReleaseBatchEntity,
+        uri: String,
+        mimeType: String,
+        width: Int,
+        height: Int,
+        sizeBytes: Long
+    ) {
+        require(width == height && width >= 1400) { "Kapak kare ve en az 1400×1400 piksel olmalıdır." }
+        require(mimeType in setOf("image/jpeg", "image/png")) { "Kapak JPEG veya PNG olmalıdır." }
+        require(sizeBytes in 1..(20L * 1024 * 1024)) { "Kapak 20 MB sınırını aşamaz." }
+        val current = releaseDao.getById(release.id) ?: error("Yayın bulunamadı.")
+        releaseDao.upsert(current.copy(
+            artworkUri = uri,
+            artworkMimeType = mimeType,
+            artworkWidth = width,
+            artworkHeight = height,
+            artworkSizeBytes = sizeBytes,
+            updatedAtEpoch = System.currentTimeMillis()
+        ))
+    }
+
+    suspend fun getReleaseForExport(releaseId: String): ReleaseBatchEntity =
+        releaseDao.getById(releaseId) ?: error("Yayın bulunamadı.")
+
+    suspend fun getTracksForExport(releaseId: String): List<TrackItemEntity> =
+        trackDao.getByRelease(releaseId)
+
     suspend fun updateTrackMetadata(track: TrackItemEntity, title: String, isrc: String) {
-        trackDao.upsert(
-            track.copy(
-                title = TrackMetadataValidator.requireTrackTitle(title),
-                isrc = TrackMetadataValidator.normalizeIsrc(isrc),
-                updatedAtEpoch = System.currentTimeMillis()
-            )
-        )
+        val current = trackDao.getById(track.id) ?: error("Parça bulunamadı.")
+        trackDao.upsert(current.copy(
+            title = TrackMetadataValidator.requireTrackTitle(title),
+            isrc = TrackMetadataValidator.normalizeIsrc(isrc),
+            updatedAtEpoch = System.currentTimeMillis()
+        ))
     }
 
     suspend fun attachAudio(track: TrackItemEntity, uri: String, mimeType: String, durationMs: Long) {
         require(durationMs > 0) { "Ses süresi geçersiz." }
-        trackDao.upsert(track.copy(
+        val current = trackDao.getById(track.id) ?: error("Parça bulunamadı.")
+        trackDao.upsert(current.copy(
             audioUri = uri,
             audioMimeType = mimeType,
             audioDurationMs = durationMs,

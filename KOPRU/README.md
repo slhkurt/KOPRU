@@ -58,3 +58,20 @@ Bu aşama ses dosyasını cihazdaki belge sağlayıcısından seçer ve uygulama
 
 ### Ön kontrol sınırları
 Bu rapor yerel metadata ön kontrolüdür. Barkodun GS1 sisteminde kayıtlı veya kullanıcıya ait olduğunu doğrulamaz. Dağıtım sağlayıcısına göre değişen alanları, görsel şartnamesini, ses codec/bit derinliği/sample rate kalite kontrolünü, hak sahipliğini, DDEX ERN XML şema doğrulamasını veya sağlayıcıya gerçek teslimatı onaylamaz. "Engelleyici eksik yok" ifadesi dağıtıma kabul garantisi değildir.
+
+
+## Aşama 5 — Yayın künyesi, kapak ve hazırlık arşivi
+- Yayın adı, ana sanatçı, UPC/EAN, label, ℗/©, tür, dil, explicit ve AI beyanı düzenleme ekranı
+- Kapak seçimi: JPEG/PNG, kare, en az 1400×1400 px, en fazla 20 MB
+- Room veritabanı sürüm 1 → 2 için artwork alanlarını koruyan migration
+- Yayın hazırlık kontrolüne kapak eksikliği ve kare görsel kontrolü eklendi
+- ZIP dışa aktarımı: JSON yayın manifesti, kapak dosyası ve 1–6 parça ses dosyası
+- Paket içindeki README, arşivin yerel hazırlık çıktısı olduğunu açıkça belirtir
+- Track metadata/audio güncellemelerinde eski UI nesnesinden gelen stale overwrite riski azaltıldı; repository güncel track kaydını yeniden okur
+
+### DDEX sınırı ve sonraki entegrasyon
+Bu ZIP, DDEX ERN XML paketi değildir. İçindeki `manifest/release.json` KÖPRÜ'ye özgü bir staging manifestidir. Henüz ERN XML üretimi, XSD/AVS doğrulaması, release profile seçimi, DDEX Implementation Licence, DSP partner kimlik bilgileri veya platforma gerçek teslimat yoktur.
+
+DDEX'in resmi dokümantasyonunda güncel ERN sürümü 4.3.2 olarak listelenir; canlı entegrasyondan önce ilgili lisans ve DSP ile kararlaştırılmış release profile / zorunlu alanlar ele alınmalıdır:
+- https://kb.ddex.net/reference-material/standards-specifications/
+- https://kb.ddex.net/implementing-each-standard/electronic-release-notification-message-suite-%28ern%29/

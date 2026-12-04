@@ -25,5 +25,10 @@ data class ReleaseBatchEntity(
     val ernXml: String? = null,
     val batchState: String = "DRAFT",
     val createdAtEpoch: Long = System.currentTimeMillis(),
-    val updatedAtEpoch: Long = System.currentTimeMillis()
+    val updatedAtEpoch: Long = System.currentTimeMillis(),
+    val artworkUri: String? = null,
+    val artworkMimeType: String? = null,
+    val artworkWidth: Int? = null,
+    val artworkHeight: Int? = null,
+    val artworkSizeBytes: Long? = null
 )

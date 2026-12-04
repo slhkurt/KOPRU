@@ -25,6 +25,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -56,6 +57,21 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     var showCreateDialog by remember { mutableStateOf(false) }
     var selectedReleaseId by remember { mutableStateOf<String?>(null) }
     var readinessReleaseId by remember { mutableStateOf<String?>(null) }
+    var metadataReleaseId by remember { mutableStateOf<String?>(null) }
+    var exportReleaseId by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val artworkPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val release = metadataReleaseId?.let { id -> state.releases.firstOrNull { it.id == id } }
+        if (uri != null && release != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            viewModel.selectArtwork(context.applicationContext, release, uri)
+        }
+    }
+    val archivePicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        val releaseId = exportReleaseId
+        if (uri != null && releaseId != null) viewModel.exportPackage(context.applicationContext, releaseId, uri)
+        exportReleaseId = null
+    }
 
     LaunchedEffect(message) {
         message?.let {
@@ -76,7 +92,9 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
             onDelete = viewModel::deleteRelease,
             onOpen = { selectedReleaseId = it },
-            onReadiness = { readinessReleaseId = it }
+            onReadiness = { readinessReleaseId = it },
+            onMetadata = { metadataReleaseId = it },
+            onExport = { id -> exportReleaseId = id; archivePicker.launch("KOPRU_yayin_hazirlik.zip") }
         )
     }
 
@@ -87,6 +105,17 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
                 viewModel.createRelease(title, tracks)
                 showCreateDialog = false
             }
+        )
+    }
+
+    metadataReleaseId?.let { releaseId ->
+        val release = state.releases.firstOrNull { it.id == releaseId }
+        if (release == null) metadataReleaseId = null
+        else ReleaseMetadataDialog(
+            release = release,
+            viewModel = viewModel,
+            onPickArtwork = { artworkPicker.launch(arrayOf("image/jpeg", "image/png")) },
+            onDismiss = { metadataReleaseId = null }
         )
     }
 
@@ -118,7 +147,9 @@ private fun DashboardContent(
     modifier: Modifier = Modifier,
     onDelete: (String) -> Unit,
     onOpen: (String) -> Unit,
-    onReadiness: (String) -> Unit
+    onReadiness: (String) -> Unit,
+    onMetadata: (String) -> Unit,
+    onExport: (String) -> Unit
 ) {
     val currency = remember { NumberFormat.getCurrencyInstance(Locale("tr", "TR")) }
     LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -162,8 +193,12 @@ private fun DashboardContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Row {
-                            TextButton(onClick = { onOpen(release.id) }) { Text("Parça bilgileri") }
-                            TextButton(onClick = { onReadiness(release.id) }) { Text("Yayın kontrolü") }
+                            TextButton(onClick = { onOpen(release.id) }) { Text("Parçalar") }
+                            TextButton(onClick = { onMetadata(release.id) }) { Text("Künye / kapak") }
+                            TextButton(onClick = { onReadiness(release.id) }) { Text("Kontrol") }
+                        }
+                        Row {
+                            TextButton(onClick = { onExport(release.id) }) { Text("ZIP dışa aktar") }
                             TextButton(onClick = { onDelete(release.id) }) { Text("Taslağı sil") }
                         }
                     }
@@ -196,7 +231,7 @@ private fun CreateReleaseDialog(onDismiss: () -> Unit, onSave: (String, String) 
         title = { Text("Yeni yayın taslağı") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(title, { title = it }, label = { Text("Yayın adı") }, singleLine = true)
+                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Yayın adı") }, singleLine = true)
                 OutlinedTextField(
                     tracks, { tracks = it }, label = { Text("Parça adları") },
                     placeholder = { Text("Her satıra bir parça (1–6)") }, minLines = 3
@@ -334,5 +369,77 @@ private fun ReleaseReadinessDialog(
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Kapat") } }
+    )
+}
+
+
+@Composable
+private fun ReleaseMetadataDialog(
+    release: ReleaseBatchEntity,
+    viewModel: DashboardViewModel,
+    onPickArtwork: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var title by remember(release.id) { mutableStateOf(release.title) }
+    var artist by remember(release.id) { mutableStateOf(release.primaryArtist) }
+    var upc by remember(release.id) { mutableStateOf(release.upc.orEmpty()) }
+    var label by remember(release.id) { mutableStateOf(release.labelName) }
+    var pLine by remember(release.id) { mutableStateOf(release.phonogramCopyright) }
+    var cLine by remember(release.id) { mutableStateOf(release.copyright) }
+    var genre by remember(release.id) { mutableStateOf(release.genre) }
+    var language by remember(release.id) { mutableStateOf(release.language) }
+    var explicit by remember(release.id) { mutableStateOf(release.isExplicit) }
+    var aiDisclosure by remember(release.id) { mutableStateOf(release.aiDisclosure) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Yayın künyesi") },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(title, { title = it }, label = { Text("Yayın adı") }, singleLine = true)
+                OutlinedTextField(value = artist, onValueChange = { artist = it }, label = { Text("Ana sanatçı") }, singleLine = true)
+                OutlinedTextField(value = upc, onValueChange = { upc = it }, label = { Text("UPC / EAN (isteğe bağlı)") }, singleLine = true)
+                OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text("Label / plak şirketi") }, singleLine = true)
+                OutlinedTextField(value = pLine, onValueChange = { pLine = it }, label = { Text("℗ Fonogram hakkı") }, singleLine = true)
+                OutlinedTextField(value = cLine, onValueChange = { cLine = it }, label = { Text("© Yayın hakkı") }, singleLine = true)
+                OutlinedTextField(value = genre, onValueChange = { genre = it }, label = { Text("Tür") }, singleLine = true)
+                OutlinedTextField(value = language, onValueChange = { language = it }, label = { Text("Dil kodu (örn. tr)") }, singleLine = true)
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("Explicit içerik")
+                    Spacer(Modifier.weight(1f))
+                    Switch(checked = explicit, onCheckedChange = { explicit = it })
+                }
+                OutlinedTextField(
+                    value = aiDisclosure, onValueChange = { aiDisclosure = it },
+                    label = { Text("AI beyanı (NOT_USED / USED / NOT_DECLARED)") },
+                    singleLine = true
+                )
+                TextButton(onClick = onPickArtwork) { Text("Kapak görseli seç (JPEG/PNG)") }
+                Text(
+                    release.artworkUri?.let {
+                        "Kapak: ${release.artworkWidth}×${release.artworkHeight} • ${release.artworkMimeType}"
+                    } ?: "Henüz kapak görseli eklenmedi",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    "Kapak kontrolü: kare, en az 1400×1400 px, en fazla 20 MB. Sağlayıcıların nihai teknik şartları farklı olabilir.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                viewModel.saveReleaseMetadata(
+                    release, title, artist, upc, label, pLine, cLine,
+                    genre, language, explicit, aiDisclosure
+                )
+                onDismiss()
+            }) { Text("Kaydet") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Kapat") } }
     )
 }
