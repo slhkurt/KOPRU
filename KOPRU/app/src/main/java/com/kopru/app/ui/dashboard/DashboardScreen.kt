@@ -1,5 +1,8 @@
 package com.kopru.app.ui.dashboard
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,7 +34,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.kopru.app.data.db.entity.TrackItemEntity
 import com.kopru.app.data.repository.DashboardSnapshot
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -45,6 +50,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     val message by viewModel.message.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     var showCreateDialog by remember { mutableStateOf(false) }
+    var selectedReleaseId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(message) {
         message?.let {
@@ -57,15 +63,14 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
         topBar = { TopAppBar(title = { Text("KÖPRÜ") }) },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showCreateDialog = true }) {
-                Text("+")
-            }
+            FloatingActionButton(onClick = { showCreateDialog = true }) { Text("+") }
         }
     ) { padding ->
         DashboardContent(
             state = state,
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
-            onDelete = viewModel::deleteRelease
+            onDelete = viewModel::deleteRelease,
+            onOpen = { selectedReleaseId = it }
         )
     }
 
@@ -78,21 +83,28 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
             }
         )
     }
+
+    selectedReleaseId?.let { releaseId ->
+        val release = state.releases.firstOrNull { it.id == releaseId }
+        if (release == null) selectedReleaseId = null
+        else TrackAssetsDialog(
+            releaseTitle = release.title,
+            releaseId = releaseId,
+            viewModel = viewModel,
+            onDismiss = { selectedReleaseId = null }
+        )
+    }
 }
 
 @Composable
 private fun DashboardContent(
     state: DashboardSnapshot,
     modifier: Modifier = Modifier,
-    onDelete: (String) -> Unit
+    onDelete: (String) -> Unit,
+    onOpen: (String) -> Unit
 ) {
-    val currency = remember {
-        NumberFormat.getCurrencyInstance(Locale("tr", "TR"))
-    }
-    LazyColumn(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    val currency = remember { NumberFormat.getCurrencyInstance(Locale("tr", "TR")) }
+    LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text("NOKTASIZ • Müzik operasyon merkezi", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
@@ -111,9 +123,7 @@ private fun DashboardContent(
                 MetricCard("Bekleyen", currency.format(state.pendingIncomeMinor / 100.0), Modifier.weight(1f))
             }
         }
-        item {
-            Text("Yayın taslakları", style = MaterialTheme.typography.titleLarge)
-        }
+        item { Text("Yayın taslakları", style = MaterialTheme.typography.titleLarge) }
         if (state.releases.isEmpty()) {
             item {
                 Card {
@@ -125,22 +135,19 @@ private fun DashboardContent(
             }
         } else {
             items(state.releases, key = { it.id }) { release ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                            Text(release.title, style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.weight(1f))
-                            Text(release.batchState, color = MaterialTheme.colorScheme.secondary)
-                        }
+                        Text(release.title, style = MaterialTheme.typography.titleMedium)
                         Text("Sanatçı: ${release.primaryArtist}")
                         Text(
                             "Planlanan tarih: " + SimpleDateFormat("dd.MM.yyyy", Locale("tr", "TR"))
                                 .format(Date(release.releaseDateEpoch)),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        TextButton(onClick = { onDelete(release.id) }) { Text("Taslağı sil") }
+                        Row {
+                            TextButton(onClick = { onOpen(release.id) }) { Text("Parça bilgileri") }
+                            TextButton(onClick = { onDelete(release.id) }) { Text("Taslağı sil") }
+                        }
                     }
                 }
             }
@@ -162,42 +169,102 @@ private fun MetricCard(label: String, value: String, modifier: Modifier = Modifi
 }
 
 @Composable
-private fun CreateReleaseDialog(
-    onDismiss: () -> Unit,
-    onSave: (String, String) -> Unit
-) {
+private fun CreateReleaseDialog(onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
     var title by remember { mutableStateOf("") }
     var tracks by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Yeni yayın taslağı") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(title, { title = it }, label = { Text("Yayın adı") }, singleLine = true)
                 OutlinedTextField(
-                    value = title, onValueChange = { title = it },
-                    label = { Text("Yayın adı") }, singleLine = true
-                )
-                OutlinedTextField(
-                    value = tracks, onValueChange = { tracks = it },
-                    label = { Text("Parça adları") },
-                    placeholder = { Text("Her satıra bir parça (1–6)") },
-                    minLines = 3
+                    tracks, { tracks = it }, label = { Text("Parça adları") },
+                    placeholder = { Text("Her satıra bir parça (1–6)") }, minLines = 3
                 )
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = {
             TextButton(onClick = {
-                if (title.isBlank()) error = "Yayın adı boş bırakılamaz."
-                else if (tracks.split("\n", ",", ";").map(String::trim).filter(String::isNotEmpty).isEmpty())
-                    error = "En az bir parça adı girin."
-                else if (tracks.split("\n", ",", ";").map(String::trim).filter(String::isNotEmpty).size > 6)
-                    error = "Bir yayında en fazla 6 parça olabilir."
-                else onSave(title, tracks)
+                val names = tracks.split("\n", ",", ";").map(String::trim).filter(String::isNotEmpty)
+                error = when {
+                    title.isBlank() -> "Yayın adı boş bırakılamaz."
+                    names.isEmpty() -> "En az bir parça adı girin."
+                    names.size > 6 -> "Bir yayında en fazla 6 parça olabilir."
+                    else -> null
+                }
+                if (error == null) onSave(title, tracks)
             }) { Text("Kaydet") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } }
     )
+}
+
+@Composable
+private fun TrackAssetsDialog(
+    releaseTitle: String,
+    releaseId: String,
+    viewModel: DashboardViewModel,
+    onDismiss: () -> Unit
+) {
+    val tracks by viewModel.observeTracks(releaseId).collectAsState(initial = emptyList())
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(releaseTitle) },
+        text = {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(tracks, key = { it.id }) { track ->
+                    TrackAssetEditor(track, viewModel)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Kapat") } }
+    )
+}
+
+@Composable
+private fun TrackAssetEditor(track: TrackItemEntity, viewModel: DashboardViewModel) {
+    val context = LocalContext.current
+    var title by remember(track.id) { mutableStateOf(track.title) }
+    var isrc by remember(track.id) { mutableStateOf(track.isrc.orEmpty()) }
+    val audioPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            viewModel.selectAudio(context.applicationContext, track, uri)
+        }
+    }
+
+    Card {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("${track.trackNumber}. Parça", style = MaterialTheme.typography.titleSmall)
+            OutlinedTextField(
+                value = title, onValueChange = { title = it },
+                label = { Text("Parça adı") }, singleLine = true
+            )
+            OutlinedTextField(
+                value = isrc, onValueChange = { isrc = it },
+                label = { Text("ISRC (isteğe bağlı)") }, singleLine = true
+            )
+            TextButton(onClick = { viewModel.saveTrackMetadata(track, title, isrc) }) {
+                Text("Bilgileri kaydet")
+            }
+            Text(
+                track.audioDurationMs?.let {
+                    "Ses dosyası eklendi • ${it / 1000}s • ${track.audioMimeType}"
+                } ?: "Henüz ses dosyası eklenmedi",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            TextButton(onClick = { audioPicker.launch(arrayOf("audio/*")) }) {
+                Text(if (track.audioUri == null) "Ses dosyası seç" else "Ses dosyasını değiştir")
+            }
+        }
+    }
 }
