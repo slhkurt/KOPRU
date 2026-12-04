@@ -135,7 +135,7 @@ DDEX 4.3.2 resmî XSD'de NewReleaseMessage için MessageHeader, PartyList, Resou
 
 - Yayın kaydına yayın bazlı `ddexReleaseType` alanı eklendi; Room veritabanı v2 → v3 migration tanımlandı
 - ReleaseType, UPC/EAN, label, genre, her parçanın ISRC'si ve ses kaynağı/süresi doğrulanmadan XML üretilmez
-- Tam bir `ern:NewReleaseMessage` XML taslağı üretilir: MessageHeader, PartyList, SoundRecording ResourceList ve ReleaseList
+- Tam bir `ern:NewReleaseMessage` XML taslağı üretilir: MessageHeader, PartyList, SoundRecording ResourceList ve ResourceGroupContentItem sıralaması üzerinden ReleaseList
 - Yayın sanatçısı ve parça sanatçıları ayrı Party referanslarına bağlanır; label Party ve ReleaseLabelReference eşlemesi kurulur
 - Parça ISRC'leri SoundRecordingEdition/ResourceId içine, ses süreleri ISO 8601 duration biçimine yazılır
 - XML önizlemesi DDEX ön kontrol ekranına bağlandı
@@ -143,7 +143,7 @@ DDEX 4.3.2 resmî XSD'de NewReleaseMessage için MessageHeader, PartyList, Resou
 - XML taslağı için birim testleri eklendi
 
 ### Aşama 9 sınırları
-Bu çıktı ERN 4.3.2 temel mesaj XML taslağıdır; resmi XSD/AVS/Schematron doğrulaması yapılmış değildir. DSP Release Profile/variant, DealList ve ticari/territory şartları yoktur. Kapak ZIP içinde yer alır fakat XML'de Image resource olarak henüz eşlenmez. Explicit ve AI beyanı alanları da bu serializer aşamasında XML'e yazılmaz. Ses dosyaları için tam DDEX TechnicalDetails/File metadata, hash ve DSP'ye transfer işlemi henüz yoktur. Bu nedenle dosya gerçek DSP teslimatı için hazır veya kabul edilmiş olarak değerlendirilmemelidir.
+Bu çıktı ERN 4.3.2 temel mesaj XML taslağıdır; resmi XSD/AVS/Schematron doğrulaması yapılmış değildir. Bu aşamada DDEX Implementation Licence edinildiği veya DDEX üyelik/DPID sahipliğinin doğrulandığı iddia edilmez; lisans ve sözleşme gereklilikleri tamamlanmadan üretim kullanımı yapılmamalıdır. DSP Release Profile/variant, DealList ve ticari/territory şartları yoktur. Kapak ZIP içinde yer alır fakat XML'de Image resource olarak henüz eşlenmez. Explicit ve AI beyanı alanları da bu serializer aşamasında XML'e yazılmaz. Ses dosyaları için tam DDEX TechnicalDetails/File metadata, hash ve DSP'ye transfer işlemi henüz yoktur. Bu nedenle dosya gerçek DSP teslimatı için hazır veya kabul edilmiş olarak değerlendirilmemelidir.
 
 Room migration:
 - v1 → v2: artwork alanları
