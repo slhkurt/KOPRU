@@ -523,7 +523,7 @@ private fun ReleaseMetadataDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    "Kapak kontrolü: kare, en az 1400×1400 px, en fazla 20 MB. Sağlayıcıların nihai teknik şartları farklı olabilir.",
+                    "RouteNote hedefi: 3000×3000 JPEG ve 25 MB altında. KÖPRÜ yerel dosya kontrollerini yapar; platformun son kararı RouteNote moderasyonundadır.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
