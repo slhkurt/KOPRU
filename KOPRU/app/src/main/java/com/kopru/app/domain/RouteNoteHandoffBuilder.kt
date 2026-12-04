@@ -2,6 +2,7 @@ package com.kopru.app.domain
 
 import com.kopru.app.data.db.entity.ReleaseBatchEntity
 import com.kopru.app.data.db.entity.TrackItemEntity
+import com.kopru.app.data.settings.ArtistSettings
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -11,20 +12,29 @@ import java.util.Locale
  * metadata and inspect files; they do not upload or submit a release to RouteNote.
  */
 object RouteNoteHandoffBuilder {
-    fun buildMetadataCsv(release: ReleaseBatchEntity, tracks: List<TrackItemEntity>): String {
+    fun buildMetadataCsv(
+        release: ReleaseBatchEntity,
+        tracks: List<TrackItemEntity>,
+        profile: ArtistSettings = ArtistSettings()
+    ): String {
         val date = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(release.releaseDateEpoch))
         val headers = listOf(
             "release_title", "release_artist", "label", "p_line", "c_line", "genre",
-            "language", "release_date", "upc", "explicit", "track_number",
-            "track_title", "track_artist", "isrc", "audio_file"
+            "language", "release_date", "upc", "explicit", "ai_disclosure",
+            "track_number", "track_title", "track_version", "track_artist",
+            "composer", "lyricist", "producer", "isrc", "audio_file"
         )
         val rows = tracks.sortedBy { it.trackNumber }.map { track ->
             listOf(
-                release.title, release.primaryArtist, release.labelName,
+                release.title, release.primaryArtist.ifBlank { profile.artistName }, release.labelName,
                 release.phonogramCopyright, release.copyright, release.genre,
                 release.language, date, release.upc.orEmpty(), release.isExplicit.toString(),
-                track.trackNumber.toString(), track.title, track.primaryArtist,
-                track.isrc.orEmpty(), ReleaseManifestBuilder.audioEntryPath(track)
+                release.aiDisclosure,
+                track.trackNumber.toString(), track.title, track.version,
+                track.primaryArtist.ifBlank { profile.artistName },
+                track.composers.ifBlank { profile.defaultComposer },
+                track.lyricists.ifBlank { profile.defaultLyricist },
+                track.producers, track.isrc.orEmpty(), ReleaseManifestBuilder.audioEntryPath(track)
             )
         }
         return (listOf(headers) + rows).joinToString("\n") { row ->
@@ -38,18 +48,15 @@ object RouteNoteHandoffBuilder {
             "",
             "Bu arşiv RouteNote'a otomatik gönderilmemiştir. RouteNote hesabınızda her parçayı ve kapağı seçip yükleyin; metadata.csv yalnızca giriş kolaylığı sağlar.",
             "",
-            "1) RouteNote Android uygulamasını veya routenote.com hesabınızı açın.",
-            "2) Distribution > Create New Release adımından yeni yayın oluşturun.",
-            "3) Yayın künyesini metadata.csv dosyasından girin. UPC yoksa RouteNote'un kod üretmesine izin verebilirsiniz.",
-            "4) audio/ klasöründeki parçaları tek tek yükleyin ve parça sırasını kontrol edin.",
-            "5) artwork/ klasöründeki kapağı yükleyin.",
-            "6) Mağazaları ve bölgeleri seçin; yayın tarihini kontrol edin.",
+            "1) RouteNote hesabınızda yeni yayın oluşturun.",
+            "2) Yayın künyesini metadata.csv dosyasından girin; besteci ve söz yazarı kredilerini her parça için doğrulayın.",
+            "3) audio/ klasöründeki parçaları yükleyin ve parça sırasını kontrol edin.",
+            "4) artwork/ klasöründeki kapağı yükleyin.",
+            "5) AI kullanıldıysa AI beyanını ve izin verilen mağazaları RouteNote'un güncel politikasına göre kontrol edin.",
+            "6) Mağazaları, bölgeleri ve yayın tarihini seçin.",
             "7) RouteNote sözleşmesini kendiniz inceleyip onaylayın ve dağıtım planını seçerek moderasyona gönderin.",
             "",
-            "RouteNote normal yükleme teknik koşulları:",
-            "- Ses: stereo MP3 veya FLAC, 44.1 kHz; MP3 en az 320 kbps. FLAC için güncel RouteNote yönergesini kontrol edin.",
-            "- Kapak: JPG, RGB, tam 3000 × 3000 piksel, 25 MB altında.",
-            "- Kapakta web adresi, iletişim bilgisi, fiyat, mağaza logosu veya izinsiz/telifli görsel bulunmamalıdır.",
+            "RouteNote teknik koşulları ve mağaza kısıtları değişebilir; gönderim öncesi güncel yönergeleri kontrol edin.",
             "",
             "KÖPRÜ'nün kayıtlı teknik metadata denetimi:"
         )
@@ -76,7 +83,8 @@ object RouteNoteHandoffBuilder {
         }
         lines += "- Kapak: " + artworkStatus
         lines += ""
-        lines += "Bu rapor dosyanın gerçek codec içeriğini, RGB renk profilini, hak sahipliğini veya RouteNote kabulünü garanti etmez."
+        lines += "Besteci/söz yazarı varsayılanları KÖPRÜ profilinden gelir; her parçadaki gerçek katkıya göre düzeltilmelidir."
+        lines += "Bu rapor RouteNote kabulünü, hak sahipliğini veya DSP teslimatını garanti etmez."
         return lines.joinToString("\n") + "\n"
     }
 
