@@ -144,7 +144,7 @@ class DashboardViewModel(
                             release, tracks, settings.value, it
                         ).xml
                     }
-                    ReleasePackageExporter.export(context.contentResolver, destination, release, tracks, ernXml)
+                    ReleasePackageExporter.export(context.contentResolver, destination, context.cacheDir, release, tracks, ernXml)
                 }
             }.onSuccess { _message.value = "Hazırlık arşivi dışa aktarıldı." }
                 .onFailure { _message.value = it.message ?: "Arşiv dışa aktarılamadı." }
