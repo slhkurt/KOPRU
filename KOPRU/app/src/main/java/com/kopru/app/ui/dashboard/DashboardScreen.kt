@@ -44,6 +44,7 @@ import com.kopru.app.domain.ReleaseReadinessValidator
 import com.kopru.app.domain.ReadinessSeverity
 import com.kopru.app.domain.Ern432PreflightValidator
 import com.kopru.app.domain.Ern432MessageHeaderBuilder
+import com.kopru.app.domain.Ern432ReleaseMappingPlanBuilder
 import com.kopru.app.data.repository.DashboardSnapshot
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -530,6 +531,7 @@ private fun ErnPreflightDialog(
         Ern432PreflightValidator.validate(release, tracks, settings)
     }
     var headerXml by remember(release.id) { mutableStateOf<String?>(null) }
+    var mappingJson by remember(release.id) { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("ERN 4.3.2 ön kontrol") },
@@ -562,8 +564,16 @@ private fun ErnPreflightDialog(
                 headerXml?.let { xml ->
                     Text(xml, style = MaterialTheme.typography.bodySmall)
                 }
+                TextButton(onClick = {
+                    mappingJson = runCatching {
+                        Ern432ReleaseMappingPlanBuilder.build(release, tracks).json
+                    }.getOrElse { "Eşleme planı oluşturulamadı: " + (it.message ?: "Bilinmeyen hata") }
+                }) { Text("Yayın / parça eşleme planını önizle") }
+                mappingJson?.let { json ->
+                    Text(json, style = MaterialTheme.typography.bodySmall)
+                }
                 Text(
-                    "Bu çıktı yalnızca MessageHeader XML parçasıdır; tam NewReleaseMessage değildir ve resmi XSD/AVS doğrulaması yapılmamıştır. DSP profili, deal şartları ve gerçek DPID sahipliği ayrıca teyit edilmelidir.",
+                    "Eşleme planı KÖPRÜ içi JSON envanteridir; ERN XML değildir. MessageHeader XML de tek başına tam NewReleaseMessage değildir. Resmî XSD/AVS doğrulaması ve DSP profili/deal şartları henüz yoktur.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
