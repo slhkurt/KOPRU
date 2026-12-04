@@ -14,7 +14,8 @@ object ReleasePackageExporter {
         resolver: ContentResolver,
         destination: Uri,
         release: ReleaseBatchEntity,
-        tracks: List<TrackItemEntity>
+        tracks: List<TrackItemEntity>,
+        ernXml: String? = null
     ) {
         require(tracks.size in 1..6) { "Arşiv 1–6 parça içermelidir." }
         require(!release.artworkUri.isNullOrBlank()) { "Arşivden önce kapak görseli ekleyin." }
@@ -29,10 +30,16 @@ object ReleasePackageExporter {
         ZipOutputStream(output.buffered()).use { zip ->
             zip.putNextEntry(ZipEntry("manifest/README.txt"))
             zip.write(
-                "KOPRU yerel hazırlık arşividir. Bu dosya DDEX ERN mesajı değildir; DSP teslimatı veya XSD doğrulaması yapılmamıştır.\n"
+                (if (ernXml == null) "KOPRU yerel hazırlık arşividir. DDEX XML taslağı eklenmemiştir. DSP teslimatı veya XSD doğrulaması yapılmamıştır.\n" else "KOPRU yerel hazırlık arşividir. İçindeki ERN XML temel NewReleaseMessage taslağıdır; XSD/AVS/profile doğrulaması veya DSP teslimatı yapılmamıştır.\n")
                     .toByteArray(Charsets.UTF_8)
             )
             zip.closeEntry()
+
+            if (ernXml != null) {
+                zip.putNextEntry(ZipEntry("metadata/ern-4.3.2.xml"))
+                zip.write(ernXml.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
 
             zip.putNextEntry(ZipEntry("manifest/release.json"))
             zip.write(ReleaseManifestBuilder.build(release, tracks).toByteArray(Charsets.UTF_8))
