@@ -47,6 +47,7 @@ import com.kopru.app.domain.Ern432MessageHeaderBuilder
 import com.kopru.app.domain.Ern432ReleaseMappingPlanBuilder
 import com.kopru.app.domain.Ern432NewReleaseMessageBuilder
 import com.kopru.app.data.repository.DashboardSnapshot
+import java.math.BigDecimal
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
