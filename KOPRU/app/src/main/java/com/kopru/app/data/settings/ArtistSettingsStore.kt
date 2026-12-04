@@ -1,11 +1,14 @@
 package com.kopru.app.data.settings
+
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+
 private val Context.artistSettingsDataStore by preferencesDataStore(name = "artist_settings")
+
 data class ArtistSettings(
     val artistName: String = "NOKTASIZ",
     val labelName: String = "",
@@ -14,8 +17,12 @@ data class ArtistSettings(
     val isrcPrefix: String = "",
     val currencyCode: String = "TRY",
     val transferEndpoint: String = "",
-    val transferHeaderNotes: String = ""
+    val transferHeaderNotes: String = "",
+    val ddexSenderDpid: String = "",
+    val ddexRecipientDpid: String = "",
+    val ddexLanguageAndScriptCode: String = "en"
 )
+
 class ArtistSettingsStore(private val context: Context) {
     private object Keys {
         val artist = stringPreferencesKey("artist_name")
@@ -26,7 +33,11 @@ class ArtistSettingsStore(private val context: Context) {
         val currency = stringPreferencesKey("currency_code")
         val endpoint = stringPreferencesKey("transfer_endpoint")
         val headers = stringPreferencesKey("transfer_header_notes")
+        val ddexSenderDpid = stringPreferencesKey("ddex_sender_dpid")
+        val ddexRecipientDpid = stringPreferencesKey("ddex_recipient_dpid")
+        val ddexLanguage = stringPreferencesKey("ddex_language_script_code")
     }
+
     val settings: Flow<ArtistSettings> = context.artistSettingsDataStore.data.map { p ->
         ArtistSettings(
             artistName = p[Keys.artist] ?: "NOKTASIZ",
@@ -36,9 +47,13 @@ class ArtistSettingsStore(private val context: Context) {
             isrcPrefix = p[Keys.isrc] ?: "",
             currencyCode = p[Keys.currency] ?: "TRY",
             transferEndpoint = p[Keys.endpoint] ?: "",
-            transferHeaderNotes = p[Keys.headers] ?: ""
+            transferHeaderNotes = p[Keys.headers] ?: "",
+            ddexSenderDpid = p[Keys.ddexSenderDpid] ?: "",
+            ddexRecipientDpid = p[Keys.ddexRecipientDpid] ?: "",
+            ddexLanguageAndScriptCode = p[Keys.ddexLanguage] ?: "en"
         )
     }
+
     suspend fun update(value: ArtistSettings) {
         require(value.artistName.isNotBlank()) { "Sanatçı adı boş olamaz." }
         require(value.currencyCode == "TRY") { "Bu sürümde para birimi TRY olmalıdır." }
@@ -51,6 +66,9 @@ class ArtistSettingsStore(private val context: Context) {
             p[Keys.currency] = value.currencyCode
             p[Keys.endpoint] = value.transferEndpoint.trim()
             p[Keys.headers] = value.transferHeaderNotes.trim()
+            p[Keys.ddexSenderDpid] = value.ddexSenderDpid.trim().uppercase()
+            p[Keys.ddexRecipientDpid] = value.ddexRecipientDpid.trim().uppercase()
+            p[Keys.ddexLanguage] = value.ddexLanguageAndScriptCode.trim()
         }
     }
 }

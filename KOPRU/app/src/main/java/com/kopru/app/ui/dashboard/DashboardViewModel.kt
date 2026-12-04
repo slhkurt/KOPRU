@@ -11,6 +11,8 @@ import com.kopru.app.data.db.entity.TrackItemEntity
 import com.kopru.app.data.export.ReleasePackageExporter
 import com.kopru.app.data.repository.DashboardSnapshot
 import com.kopru.app.data.repository.ReleaseRepository
+import com.kopru.app.data.settings.ArtistSettings
+import com.kopru.app.data.settings.ArtistSettingsStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +22,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class DashboardViewModel(private val repository: ReleaseRepository) : ViewModel() {
+class DashboardViewModel(
+    private val repository: ReleaseRepository,
+    private val settingsStore: ArtistSettingsStore
+) : ViewModel() {
+    val settings = settingsStore.settings.stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5_000), ArtistSettings()
+    )
     val dashboard = repository.observeDashboard().stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardSnapshot()
     )
@@ -28,6 +36,31 @@ class DashboardViewModel(private val repository: ReleaseRepository) : ViewModel(
     val message: StateFlow<String?> = _message.asStateFlow()
 
     fun observeTracks(releaseId: String) = repository.observeTracks(releaseId)
+
+    fun saveErnSettings(senderDpid: String, recipientDpid: String, language: String) {
+        viewModelScope.launch {
+            runCatching {
+                require(com.kopru.app.domain.Ern432PreflightValidator.isValidDpid(senderDpid)) {
+                    "Gönderen DPID geçersiz."
+                }
+                require(com.kopru.app.domain.Ern432PreflightValidator.isValidDpid(recipientDpid)) {
+                    "Alıcı DPID geçersiz."
+                }
+                require(senderDpid.trim().equals(recipientDpid.trim(), ignoreCase = true).not()) {
+                    "Gönderen ve alıcı DPID aynı olamaz."
+                }
+                require(com.kopru.app.domain.Ern432PreflightValidator.isValidLanguageAndScriptCode(language)) {
+                    "Dil etiketi geçersiz."
+                }
+                settingsStore.update(settings.value.copy(
+                    ddexSenderDpid = senderDpid.trim().uppercase(),
+                    ddexRecipientDpid = recipientDpid.trim().uppercase(),
+                    ddexLanguageAndScriptCode = language.trim()
+                ))
+            }.onSuccess { _message.value = "DDEX kimlik ayarları kaydedildi." }
+                .onFailure { _message.value = it.message ?: "DDEX ayarları kaydedilemedi." }
+        }
+    }
 
     fun createRelease(title: String, trackTitles: String) {
         viewModelScope.launch {
