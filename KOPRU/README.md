@@ -191,6 +191,8 @@ DDEX kaynakları:
 
 ## Aşama 20 — RouteNote aktarım paketi
 
+- Android MediaExtractor ile örnekleme hızı, kanal sayısı ve bitrate okunabildiğinde Room'a kaydedilir; RouteNote kontrol listesi bilinen uyumsuzlukları ve okunamayan değerleri ayrı gösterir.
+
 - Yayın ZIP arşivine `routenote/metadata.csv` eklendi: yayın künyesi, UPC, ℗/©, tür, dil, tarih, explicit bilgisi, parça sırası, sanatçı, ISRC ve ZIP içindeki ses dosyası yolları.
 - `routenote/UPLOAD_CHECKLIST.txt` RouteNote Android/web yükleme adımlarını ve kayıtlı ses/kapak teknik metadata kontrollerini içerir.
 - Dashboard dışa aktarım aksiyonu `RouteNote paketi oluştur` olarak adlandırıldı; üst çubuktan RouteNote resmi giriş sayfası açılabilir.
