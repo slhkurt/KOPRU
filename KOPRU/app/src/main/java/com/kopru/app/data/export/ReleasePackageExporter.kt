@@ -31,7 +31,8 @@ object ReleasePackageExporter {
         cacheDirectory: File,
         release: ReleaseBatchEntity,
         tracks: List<TrackItemEntity>,
-        ernXml: String? = null
+        ernXml: String? = null,
+        profile: com.kopru.app.data.settings.ArtistSettings = com.kopru.app.data.settings.ArtistSettings()
     ) {
         require(tracks.size in 1..6) { "Arşiv 1–6 parça içermelidir." }
         require(!release.artworkUri.isNullOrBlank()) { "Arşivden önce kapak görseli ekleyin." }
@@ -71,7 +72,7 @@ object ReleasePackageExporter {
                 zip.putText("manifest/release.json", ReleaseManifestBuilder.build(release, tracks))
                 zip.putText("manifest/ern-mapping-plan.json",
                     Ern432ReleaseMappingPlanBuilder.build(release, tracks).json)
-                zip.putText("routenote/metadata.csv", RouteNoteHandoffBuilder.buildMetadataCsv(release, tracks))
+                zip.putText("routenote/metadata.csv", RouteNoteHandoffBuilder.buildMetadataCsv(release, tracks, profile))
                 zip.putText("routenote/UPLOAD_CHECKLIST.txt", RouteNoteHandoffBuilder.buildUploadChecklist(release, tracks))
                 if (ernXml != null) zip.putText("metadata/ern-4.3.2.xml", ernXml)
 
