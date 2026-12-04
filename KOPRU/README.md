@@ -12,13 +12,22 @@ Paket: `com.kopru.app` • Ana sanatçı: NOKTASIZ
 - Girdi doğrulaması ve birim testleri
 
 ## Derleme ve test
-Android Studio'da bu klasörü açın. JDK 17 ve uyumlu Android SDK kurulu olmalıdır.
-Wrapper dosyaları depoda henüz bulunmadığından, sistem Gradle yüklüyse ilk kez şu komutla wrapper üretin:
+Android Studio'da bu klasörü açın. JDK 17 ve Android SDK Platform 37 kurulu olmalıdır.
+Depoda Gradle wrapper bootstrap dosyaları bulunmadığından CI, Gradle 9.8.2 ile wrapper'ı üretir ve ardından birim testleri ile debug APK derlemesini çalıştırır.
+
+Yerel ilk kurulum (sistem Gradle 9.8.2 kurulu olmalıdır):
 ```bash
-gradle wrapper --gradle-version 9.8.2
-./gradlew testDebugUnitTest assembleDebug
+gradle wrapper --gradle-version 9.8.2 --distribution-type bin
+./gradlew --no-daemon testDebugUnitTest
+./gradlew --no-daemon assembleDebug
 ```
-Gradle/AGP/Kotlin sürümlerinin gerçek yayın durumu ve SDK kurulumu yerel ortamda doğrulanmalıdır. CI veya yerel Android SDK olmadan başarılı derleme iddiası verilmez.
+
+GitHub Actions iş akışı: `.github/workflows/android.yml`
+- Pull request ve `main` push işlemlerinde birim testleri çalıştırır.
+- Başarılı testten sonra debug APK üretir.
+- APK'yı 14 gün saklanan `kopru-debug-apk` artifact'i olarak yayımlar.
+
+İlk CI çalışması tamamlanmadan derlemenin başarılı olduğu iddia edilmez. Android SDK Platform 37, AGP/Kotlin/Gradle sürüm uyumluluğu ve bağımlılıkların depoda bulunabilirliği CI çıktısıyla doğrulanmalıdır.
 
 ## GitHub senkronizasyonu
 ```bash
