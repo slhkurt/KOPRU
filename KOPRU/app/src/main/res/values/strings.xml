@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">KÖPRÜ</string>
-    <string name="routenote_accessibility_description">RouteNote yayın künyesi alanlarını, yalnızca RouteNote sayfasında kullanıcı alanı seçtiğinde KÖPRÜ\\'de hazırlanan bilgilerle doldurur. Parola, ödeme, hak beyanı ve gönderim alanlarına dokunmaz.</string>
+    <string name="routenote_accessibility_description">RouteNote yayın künyesi alanlarını, yalnızca RouteNote sayfasında kullanıcı alanı seçtiğinde KÖPRÜ\'de hazırlanan bilgilerle doldurur. Parola, ödeme, hak beyanı ve gönderim alanlarına dokunmaz.</string>
 </resources>
