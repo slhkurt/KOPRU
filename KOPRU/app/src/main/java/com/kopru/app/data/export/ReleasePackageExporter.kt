@@ -9,7 +9,7 @@ import com.kopru.app.domain.PackageArchiveVerifier
 import com.kopru.app.domain.PackageAssetDigest
 import com.kopru.app.domain.PackageIntegrityManifestBuilder
 import com.kopru.app.domain.ReleaseManifestBuilder
-import com.kopru.app.domain.DistributionHandoffBuilder
+import com.kopru.app.domain.RouteNoteHandoffBuilder
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
@@ -71,8 +71,8 @@ object ReleasePackageExporter {
                 zip.putText("manifest/release.json", ReleaseManifestBuilder.build(release, tracks))
                 zip.putText("manifest/ern-mapping-plan.json",
                     Ern432ReleaseMappingPlanBuilder.build(release, tracks).json)
-                zip.putText("distribution/metadata.csv", DistributionHandoffBuilder.buildMetadataCsv(release, tracks))
-                zip.putText("distribution/DELIVERY_CHECKLIST.txt", DistributionHandoffBuilder.buildDeliveryChecklist(release, tracks))
+                zip.putText("routenote/metadata.csv", RouteNoteHandoffBuilder.buildMetadataCsv(release, tracks))
+                zip.putText("routenote/UPLOAD_CHECKLIST.txt", RouteNoteHandoffBuilder.buildUploadChecklist(release, tracks))
                 if (ernXml != null) zip.putText("metadata/ern-4.3.2.xml", ernXml)
 
                 stagedAssets.forEach { asset ->
