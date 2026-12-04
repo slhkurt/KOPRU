@@ -95,3 +95,18 @@ DDEX resmî kaynakları:
 - ERN 4.3.2 XSD: https://service.ddex.net/xml/ern/432/release-notification.xsd
 - ERN Release Profiles: https://ern-rp.ddex.net/
 - Standart ve AVS referansı: https://kb.ddex.net/reference-material/standards-specifications/
+
+
+## Aşama 7 — ERN 4.3.2 MessageHeader XML önizlemesi
+- Resmî DDEX ERN 4.3.2 XSD yapısı ve mesaj başlığı alanları incelendi
+- Gönderen/alıcı DPID ve UTC RFC 3339 zaman damgası ile MessageHeader XML parçası oluşturucu eklendi
+- Her önizleme için yeni MessageThreadId ve MessageId UUID üretilir; gerçek mesaj gönderimi yapılmaz
+- DPID biçimi ve gönderen/alıcı ayrılığı oluşturucu içinde yeniden doğrulanır
+- Yayın ön kontrol penceresine MessageHeader XML önizleme aksiyonu bağlandı
+- Oluşturucu için birim testleri eklendi
+
+### Aşama 7 sınırı
+Üretilen çıktı yalnızca `MessageHeader` XML parçasıdır; tam `NewReleaseMessage` değildir. Tek başına ERN XSD doğrulamasından geçtiği iddia edilmez. PartyList, ResourceList, ReleaseList, DSP Release Profile ve DealList eşleştirmeleri, AVS/XSD/Schematron doğrulaması ve DSP teslimatı sonraki adımlardır. Önizleme sırasında üretilen kimlikler kalıcı olarak saklanmaz ve canlı mesaj kimliği olarak kullanılmamalıdır.
+
+DDEX ERN 4.3.2 XSD: https://service.ddex.net/xml/ern/432/release-notification.xsd
+DDEX ERN 4.3.2 standardı, MessageHeader alanları ve Implementation Licence gerekliliği: https://service.ddex.net/doc/Standards/ERN432/ERN-3305%20-%20ERN%20Part%201%20Definition%20of%20messages%20v4.3.2.pdf
