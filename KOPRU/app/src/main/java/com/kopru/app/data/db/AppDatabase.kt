@@ -12,7 +12,7 @@ import com.kopru.app.data.db.entity.*
 @Database(entities = [
     ReleaseBatchEntity::class, TrackItemEntity::class, PlatformStatusEntity::class,
     ArtistAccountEntity::class, StreamMetricEntity::class, CashFlowEntity::class
-], version = 2, exportSchema = true)
+], version = 3, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun releaseBatchDao(): ReleaseBatchDao
     abstract fun trackItemDao(): TrackItemDao
@@ -32,11 +32,11 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        @Volatile private var instance: AppDatabase? = null
+        private val MIGRATION_2_3 = object : Migration(2, 3) {\n            override fun migrate(db: SupportSQLiteDatabase) {\n                db.execSQL("ALTER TABLE release_batches ADD COLUMN ddexReleaseType TEXT")\n            }\n        }\n\n        @Volatile private var instance: AppDatabase? = null
         fun getInstance(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
                 context.applicationContext, AppDatabase::class.java, "kopru_database"
-            ).addMigrations(MIGRATION_1_2).build().also { instance = it }
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
         }
     }
 }
