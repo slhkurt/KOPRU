@@ -70,8 +70,12 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     val artworkPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val release = metadataReleaseId?.let { id -> state.releases.firstOrNull { it.id == id } }
         if (uri != null && release != null) {
-            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            viewModel.selectArtwork(context.applicationContext, release, uri)
+            val permissionError = persistDocumentReadPermission(context, uri)
+            if (permissionError != null) {
+                viewModel.reportMessage(permissionError)
+            } else {
+                viewModel.selectArtwork(context.applicationContext, release, uri)
+            }
         }
     }
     val archivePicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
@@ -317,12 +321,12 @@ private fun TrackAssetEditor(track: TrackItemEntity, viewModel: DashboardViewMod
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
+            val permissionError = persistDocumentReadPermission(context, uri)
+            if (permissionError != null) {
+                viewModel.reportMessage(permissionError)
+            } else {
+                viewModel.selectAudio(context.applicationContext, track, uri)
             }
-            viewModel.selectAudio(context.applicationContext, track, uri)
         }
     }
 
@@ -597,4 +601,24 @@ private fun ErnPreflightDialog(
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Kapat") } }
     )
+}
+
+
+/**
+ * OpenDocument grants a temporary read grant and, when supported by the provider,
+ * a persistable grant. Never store a document URI when the durable grant failed:
+ * doing so would create a record that cannot reliably be exported later.
+ */
+private fun persistDocumentReadPermission(
+    context: android.content.Context,
+    uri: android.net.Uri
+): String? = try {
+    context.contentResolver.takePersistableUriPermission(
+        uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+    )
+    null
+} catch (error: SecurityException) {
+    "Dosya sağlayıcısı kalıcı okuma izni vermedi. Dosyayı cihazdaki yerel bir klasöre kaydedip yeniden seçin."
+} catch (error: IllegalArgumentException) {
+    "Seçilen dosya kalıcı belge iznini desteklemiyor. Dosyayı cihazdaki yerel bir klasöre kaydedip yeniden seçin."
 }
