@@ -42,6 +42,7 @@ import com.kopru.app.data.db.entity.TrackItemEntity
 import com.kopru.app.data.db.entity.ReleaseBatchEntity
 import com.kopru.app.domain.ReleaseReadinessValidator
 import com.kopru.app.domain.ReadinessSeverity
+import com.kopru.app.domain.Ern432PreflightValidator
 import com.kopru.app.data.repository.DashboardSnapshot
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -59,6 +60,9 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     var readinessReleaseId by remember { mutableStateOf<String?>(null) }
     var metadataReleaseId by remember { mutableStateOf<String?>(null) }
     var exportReleaseId by remember { mutableStateOf<String?>(null) }
+    var showErnSettings by remember { mutableStateOf(false) }
+    var ernReleaseId by remember { mutableStateOf<String?>(null) }
+    val artistSettings by viewModel.settings.collectAsState()
     val context = LocalContext.current
     val artworkPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val release = metadataReleaseId?.let { id -> state.releases.firstOrNull { it.id == id } }
@@ -81,7 +85,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("KÖPRÜ") }) },
+        topBar = { TopAppBar(title = { Text("KÖPRÜ") }, actions = { TextButton(onClick = { showErnSettings = true }) { Text("DDEX") } }) },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             FloatingActionButton(onClick = { showCreateDialog = true }) { Text("+") }
@@ -94,7 +98,29 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
             onOpen = { selectedReleaseId = it },
             onReadiness = { readinessReleaseId = it },
             onMetadata = { metadataReleaseId = it },
-            onExport = { id -> exportReleaseId = id; archivePicker.launch("KOPRU_yayin_hazirlik.zip") }
+            onExport = { id -> exportReleaseId = id; archivePicker.launch("KOPRU_yayin_hazirlik.zip") },
+            onErnPreflight = { ernReleaseId = it }
+        )
+    }
+
+    if (showErnSettings) {
+        ErnSettingsDialog(
+            senderDpid = artistSettings.ddexSenderDpid,
+            recipientDpid = artistSettings.ddexRecipientDpid,
+            language = artistSettings.ddexLanguageAndScriptCode,
+            onSave = viewModel::saveErnSettings,
+            onDismiss = { showErnSettings = false }
+        )
+    }
+
+    ernReleaseId?.let { id ->
+        val release = state.releases.firstOrNull { it.id == id }
+        if (release == null) ernReleaseId = null
+        else ErnPreflightDialog(
+            release = release,
+            tracks = viewModel.observeTracks(id).collectAsState(initial = emptyList()).value,
+            settings = artistSettings,
+            onDismiss = { ernReleaseId = null }
         )
     }
 
@@ -149,7 +175,8 @@ private fun DashboardContent(
     onOpen: (String) -> Unit,
     onReadiness: (String) -> Unit,
     onMetadata: (String) -> Unit,
-    onExport: (String) -> Unit
+    onExport: (String) -> Unit,
+    onErnPreflight: (String) -> Unit
 ) {
     val currency = remember { NumberFormat.getCurrencyInstance(Locale("tr", "TR")) }
     LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -196,6 +223,7 @@ private fun DashboardContent(
                             TextButton(onClick = { onOpen(release.id) }) { Text("Parçalar") }
                             TextButton(onClick = { onMetadata(release.id) }) { Text("Künye / kapak") }
                             TextButton(onClick = { onReadiness(release.id) }) { Text("Kontrol") }
+                            TextButton(onClick = { onErnPreflight(release.id) }) { Text("DDEX ön kontrol") }
                         }
                         Row {
                             TextButton(onClick = { onExport(release.id) }) { Text("ZIP dışa aktar") }
@@ -441,5 +469,95 @@ private fun ReleaseMetadataDialog(
             }) { Text("Kaydet") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Kapat") } }
+    )
+}
+
+
+@Composable
+private fun ErnSettingsDialog(
+    senderDpid: String,
+    recipientDpid: String,
+    language: String,
+    onSave: (String, String, String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var sender by remember { mutableStateOf(senderDpid) }
+    var recipient by remember { mutableStateOf(recipientDpid) }
+    var languageCode by remember { mutableStateOf(language) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("DDEX ERN 4.3.2 kimlik ayarları") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("DPID değerlerini DDEX tarafından verilen gerçek kurumsal kimliklerinden gir. Örnek biçim: PADPIDA1234567.")
+                OutlinedTextField(
+                    value = sender, onValueChange = { sender = it },
+                    label = { Text("Gönderen DPID") }, singleLine = true
+                )
+                OutlinedTextField(
+                    value = recipient, onValueChange = { recipient = it },
+                    label = { Text("Alıcı DSP DPID") }, singleLine = true
+                )
+                OutlinedTextField(
+                    value = languageCode, onValueChange = { languageCode = it },
+                    label = { Text("Mesaj dili (BCP 47)") }, singleLine = true
+                )
+                Text(
+                    "Bu ayarlar yerel cihazda DataStore ile saklanır. DPID oluşturmaz veya doğrulanmış DDEX üyeliği anlamına gelmez.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(sender, recipient, languageCode); onDismiss() }) {
+                Text("Kaydet")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Kapat") } }
+    )
+}
+
+@Composable
+private fun ErnPreflightDialog(
+    release: ReleaseBatchEntity,
+    tracks: List<TrackItemEntity>,
+    settings: com.kopru.app.data.settings.ArtistSettings,
+    onDismiss: () -> Unit
+) {
+    val report = remember(release, tracks, settings) {
+        Ern432PreflightValidator.validate(release, tracks, settings)
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("ERN 4.3.2 ön kontrol") },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    if (report.canCreateMessageDraft) "Kimlik ve yerel metadata ön kontrolü tamamlandı"
+                    else "${report.blockerCount} engelleyici eksik var",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (report.canCreateMessageDraft) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.error
+                )
+                Text("Uyarı: ${report.warningCount}")
+                report.issues.forEach { issue ->
+                    Text(
+                        (if (issue.blocking) "• Eksik: " else "• Uyarı: ") + issue.message,
+                        color = if (issue.blocking) MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    "Bu kontrol XML üretmez ve resmi XSD/AVS doğrulaması değildir. DSP profili, deal şartları ve gerçek DPID sahipliği ayrıca teyit edilmelidir.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Kapat") } }
     )
 }
