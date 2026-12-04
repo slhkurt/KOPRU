@@ -335,7 +335,7 @@ private fun TrackAssetEditor(track: TrackItemEntity, viewModel: DashboardViewMod
             )
             OutlinedTextField(
                 value = isrc, onValueChange = { isrc = it },
-                label = { Text("ISRC (isteğe bağlı)") }, singleLine = true
+                label = { Text("ISRC (ERN XML için zorunlu)") }, singleLine = true
             )
             TextButton(onClick = { viewModel.saveTrackMetadata(track, title, isrc) }) {
                 Text("Bilgileri kaydet")
@@ -433,7 +433,7 @@ private fun ReleaseMetadataDialog(
             ) {
                 OutlinedTextField(title, { title = it }, label = { Text("Yayın adı") }, singleLine = true)
                 OutlinedTextField(value = artist, onValueChange = { artist = it }, label = { Text("Ana sanatçı") }, singleLine = true)
-                OutlinedTextField(value = upc, onValueChange = { upc = it }, label = { Text("UPC / EAN (isteğe bağlı)") }, singleLine = true)
+                OutlinedTextField(value = upc, onValueChange = { upc = it }, label = { Text("UPC / EAN (ERN XML için zorunlu)") }, singleLine = true)
                 OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text("Label / plak şirketi") }, singleLine = true)
                 OutlinedTextField(value = pLine, onValueChange = { pLine = it }, label = { Text("℗ Fonogram hakkı") }, singleLine = true)
                 OutlinedTextField(value = cLine, onValueChange = { cLine = it }, label = { Text("© Yayın hakkı") }, singleLine = true)
