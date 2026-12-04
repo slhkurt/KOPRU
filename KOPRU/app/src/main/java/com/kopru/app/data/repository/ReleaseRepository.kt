@@ -6,6 +6,8 @@ import com.kopru.app.data.db.dao.StreamMetricDao
 import com.kopru.app.data.db.dao.TrackItemDao
 import com.kopru.app.data.db.entity.ReleaseBatchEntity
 import com.kopru.app.data.db.entity.TrackItemEntity
+import com.kopru.app.data.db.entity.StreamMetricEntity
+import com.kopru.app.data.db.entity.CashFlowEntity
 import com.kopru.app.domain.Gs1CodeValidator
 import com.kopru.app.domain.ReleaseInputValidator
 import com.kopru.app.domain.TrackMetadataValidator
@@ -37,6 +39,56 @@ class ReleaseRepository(
 
     fun observeTracks(releaseId: String): Flow<List<TrackItemEntity>> =
         trackDao.observeByRelease(releaseId)
+
+    fun observeStreamMetrics(): Flow<List<StreamMetricEntity>> = streamMetricDao.observeAll()
+
+    fun observeCashFlows(): Flow<List<CashFlowEntity>> = cashFlowDao.observeAll()
+
+    suspend fun recordStreams(platform: String, streamCount: Long, note: String) {
+        val cleanPlatform = platform.trim()
+        require(cleanPlatform.isNotEmpty()) { "Platform adı boş bırakılamaz." }
+        require(streamCount > 0) { "Dinlenme sayısı sıfırdan büyük olmalıdır." }
+        val now = System.currentTimeMillis()
+        streamMetricDao.upsert(
+            StreamMetricEntity(
+                platform = cleanPlatform,
+                streamCount = streamCount,
+                recordDateEpoch = now,
+                sourceNote = note.trim(),
+                createdAtEpoch = now
+            )
+        )
+    }
+
+    suspend fun recordCashFlow(
+        transactionType: String,
+        amountMinor: Long,
+        description: String,
+        platform: String,
+        status: String
+    ) {
+        require(transactionType in setOf("INCOME", "FEE", "EXPENSE", "WITHDRAWAL")) {
+            "İşlem türü geçersiz."
+        }
+        require(amountMinor > 0) { "Tutar sıfırdan büyük olmalıdır." }
+        require(status in setOf("PENDING", "APPROVED", "WITHDRAWN")) {
+            "İşlem durumu geçersiz."
+        }
+        val now = System.currentTimeMillis()
+        cashFlowDao.upsert(
+            CashFlowEntity(
+                transactionType = transactionType,
+                platform = platform.trim().takeIf { it.isNotEmpty() },
+                amountMinor = amountMinor,
+                currencyCode = "TRY",
+                description = description.trim(),
+                transactionDateEpoch = now,
+                status = status,
+                createdAtEpoch = now,
+                updatedAtEpoch = now
+            )
+        )
+    }
 
     suspend fun createRelease(title: String, rawTrackTitles: String) {
         val cleanTitle = title.trim()
