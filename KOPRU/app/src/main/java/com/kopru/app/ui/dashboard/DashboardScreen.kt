@@ -1,5 +1,6 @@
 package com.kopru.app.ui.dashboard
 
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -98,7 +99,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("KÖPRÜ") }, actions = { TextButton(onClick = { showStreamDialog = true }) { Text("Dinlenme +") }; TextButton(onClick = { showCashFlowDialog = true }) { Text("Gelir +") }; TextButton(onClick = { showErnSettings = true }) { Text("DDEX") } }) },
+        topBar = { TopAppBar(title = { Text("KÖPRÜ") }, actions = { TextButton(onClick = { showStreamDialog = true }) { Text("Dinlenme +") }; TextButton(onClick = { showCashFlowDialog = true }) { Text("Gelir +") }; TextButton(onClick = { showErnSettings = true }) { Text("DDEX") }; TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.routenote.com/"))) }) { Text("RouteNote") } }) },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             FloatingActionButton(onClick = { showCreateDialog = true }) { Text("+") }
@@ -113,7 +114,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
             onOpen = { selectedReleaseId = it },
             onReadiness = { readinessReleaseId = it },
             onMetadata = { metadataReleaseId = it },
-            onExport = { id -> exportReleaseId = id; archivePicker.launch("KOPRU_Dagitim_Paketi.zip") },
+            onExport = { id -> exportReleaseId = id; archivePicker.launch("KOPRU_RouteNote_Aktarim_Paketi.zip") },
             onErnPreflight = { ernReleaseId = it }
         )
     }
@@ -280,7 +281,7 @@ private fun DashboardContent(
                             TextButton(onClick = { onErnPreflight(release.id) }) { Text("DDEX ön kontrol") }
                         }
                         Row {
-                            TextButton(onClick = { onExport(release.id) }) { Text("Dağıtım paketi oluştur") }
+                            TextButton(onClick = { onExport(release.id) }) { Text("RouteNote paketi oluştur") }
                             TextButton(onClick = { onDelete(release.id) }) { Text("Taslağı sil") }
                         }
                     }
