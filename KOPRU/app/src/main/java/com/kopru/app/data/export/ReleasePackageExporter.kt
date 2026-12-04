@@ -15,10 +15,17 @@ object ReleasePackageExporter {
         release: ReleaseBatchEntity,
         tracks: List<TrackItemEntity>
     ) {
-        require(tracks.isNotEmpty()) { "Arşiv için en az bir parça gerekir." }
+        require(tracks.size in 1..6) { "Arşiv 1–6 parça içermelidir." }
+        require(!release.artworkUri.isNullOrBlank()) { "Arşivden önce kapak görseli ekleyin." }
+        require(tracks.all { !it.audioUri.isNullOrBlank() }) { "Tüm parçalara ses dosyası eklenmelidir." }
+        require(tracks.all { it.audioDurationMs != null && it.audioDurationMs > 0 }) { "Tüm parçaların ses süresi okunmuş olmalıdır." }
         val output = resolver.openOutputStream(destination, "wt")
             ?: error("Hedef arşiv dosyası oluşturulamadı.")
         ZipOutputStream(output.buffered()).use { zip ->
+            zip.putNextEntry(ZipEntry("manifest/README.txt"))
+            zip.write("KOPRU yerel hazırlık arşividir. Bu dosya DDEX ERN mesajı değildir; DSP teslimatı veya XSD doğrulaması yapılmamıştır.\\n".toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+
             zip.putNextEntry(ZipEntry("manifest/release.json"))
             zip.write(ReleaseManifestBuilder.build(release, tracks).toByteArray(Charsets.UTF_8))
             zip.closeEntry()
