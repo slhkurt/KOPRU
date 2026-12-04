@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
-import kotlinx.coroutines.flow.SharingStarted
 
 class DashboardViewModel(
     private val repository: ReleaseRepository,
