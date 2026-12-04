@@ -38,11 +38,15 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Explicit migration chain shared by production and instrumentation verification. */
+        internal val ALL_MIGRATIONS: Array<Migration> =
+            arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+
         @Volatile private var instance: AppDatabase? = null
         fun getInstance(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
                 context.applicationContext, AppDatabase::class.java, "kopru_database"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
+            ).addMigrations(*ALL_MIGRATIONS).build().also { instance = it }
         }
     }
 }

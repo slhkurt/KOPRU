@@ -188,3 +188,11 @@ DDEX kaynakları:
 - Arşivdeki gerçek içerik kaynak dosyadan staging sırasında alınan özetle uyuşmuyorsa kullanıcı hedefi açılmadan aktarım durdurulur.
 - JVM testleri başarılı arşiv, bozulmuş içerik, hatalı boyut, eksik girdi ve yinelenmiş ZIP girdisi senaryolarını kapsar.
 - Bu kontrol ZIP içindeki medya baytlarının bütünlüğünü doğrular; DDEX XSD/AVS, codec kalite şartları veya DSP kabulü yerine geçmez.
+
+
+## Aşama 20 — Room migration enstrümantasyon testleri
+- Android enstrümantasyon testleri eski Room v1 ve v2 veritabanlarını gerçek SQLite/Room üzerinde oluşturur.
+- v1 → v2 → v3 zinciri testinde yayın ve parça kayıtlarının korunduğu, yeni artwork/DDEX alanlarının NULL olarak eklendiği doğrulanır.
+- v2 → v3 testinde mevcut kapak URI/MIME/ölçü/boyut verileri korunur ve yeni DDEX alanının NULL olduğu doğrulanır.
+- GitHub Actions API 35 Google APIs emülatöründe `connectedDebugAndroidTest` çalıştırır; birim testlerinden ayrı olarak gerçek Android test sonucu beklenir.
+- Migration testleri geçmeden bu değişiklik ana dala birleştirilmez.
