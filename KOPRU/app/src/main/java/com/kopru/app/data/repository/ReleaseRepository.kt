@@ -8,7 +8,8 @@ import com.kopru.app.data.db.entity.ReleaseBatchEntity
 import com.kopru.app.data.db.entity.TrackItemEntity
 import com.kopru.app.domain.Gs1CodeValidator
 import com.kopru.app.domain.ReleaseInputValidator
-import com.kopru.app.domain.TrackMetadataValidator\nimport com.kopru.app.domain.Ern432NewReleaseMessageBuilder
+import com.kopru.app.domain.TrackMetadataValidator
+import com.kopru.app.domain.Ern432NewReleaseMessageBuilder
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
@@ -73,14 +74,16 @@ class ReleaseRepository(
         genre: String,
         language: String,
         isExplicit: Boolean,
-        aiDisclosure: String,\n        ddexReleaseType: String\n    ) {
+        aiDisclosure: String,
+        ddexReleaseType: String
+    ) {
         val cleanTitle = title.trim()
         val cleanArtist = primaryArtist.trim()
         require(cleanTitle.isNotEmpty()) { "Yayın adı boş bırakılamaz." }
         require(cleanArtist.isNotEmpty()) { "Sanatçı adı boş bırakılamaz." }
         val normalizedUpc = upc.trim().takeIf { it.isNotEmpty() }?.let(Gs1CodeValidator::requireValid)
         require(aiDisclosure in setOf("NOT_USED", "USED", "NOT_DECLARED")) { "AI beyanı NOT_USED, USED veya NOT_DECLARED olmalıdır." }
-        require(ddexReleaseType.isBlank() || ddexReleaseType in Ern432NewReleaseMessageBuilder.RELEASE_TYPES) { "DDEX yayın türü geçersiz." }\n        require(ddexReleaseType.isBlank() || ddexReleaseType in Ern432NewReleaseMessageBuilder.RELEASE_TYPES) { "DDEX yayın türü geçersiz." }
+        require(ddexReleaseType.isBlank() || ddexReleaseType in Ern432NewReleaseMessageBuilder.RELEASE_TYPES) { "DDEX yayın türü geçersiz." }
         val current = releaseDao.getById(release.id) ?: error("Yayın bulunamadı.")
         releaseDao.upsert(current.copy(
             title = cleanTitle,
