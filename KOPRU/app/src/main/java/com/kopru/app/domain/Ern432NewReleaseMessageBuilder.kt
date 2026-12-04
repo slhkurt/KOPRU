@@ -52,6 +52,9 @@ object Ern432NewReleaseMessageBuilder {
         val ordered = tracks.sortedBy { it.trackNumber }
         require(ordered.size in 1..6) { "Yayın 1–6 parça içermelidir." }
         require(ordered.all { it.releaseId == release.id }) { "Başka bir yayına ait parça bulundu." }
+        require(ordered.all { it.title.isNotBlank() && it.primaryArtist.isNotBlank() }) {
+            "Her parçanın adı ve sanatçısı zorunludur."
+        }
         require(ordered.map { it.trackNumber } == (1..ordered.size).toList()) {
             "Parça numaraları kesintisiz ve 1'den başlamalıdır."
         }
