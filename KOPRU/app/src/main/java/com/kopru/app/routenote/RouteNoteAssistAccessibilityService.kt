@@ -3,10 +3,13 @@ package com.kopru.app.routenote
 import android.accessibilityservice.AccessibilityService
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
- * Opt-in assist: fills a focused RouteNote release-metadata field only.
- * It never reads or fills passwords, OTPs, payment data, rights declarations or submit controls.
+ * Opt-in metadata assistant for RouteNote pages in supported mobile browsers.
+ * It fills only a focused, labelled text field. It never handles credentials,
+ * payment, legal declarations, media upload buttons or final submission.
  */
 class RouteNoteAssistAccessibilityService : AccessibilityService() {
     private val supportedBrowsers = setOf(
@@ -21,48 +24,42 @@ class RouteNoteAssistAccessibilityService : AccessibilityService() {
         if (event.packageName?.toString() !in supportedBrowsers) return
 
         val root = rootInActiveWindow ?: return
-        val pageText = collectVisibleText(root).lowercase()
-        if (!pageText.contains("routenote")) return
+        if (!collectVisibleText(root).contains("routenote", ignoreCase = true)) return
 
-        val fields = RouteNoteHandoffSession.fields(this) ?: return
+        val releaseFields = RouteNoteHandoffSession.fields(this) ?: return
+        val trackFields = RouteNoteHandoffSession.tracks(this) ?: JSONArray()
         val focused = findFocusedEditable(root) ?: return
-        if (focused.isPassword || !focused.isEditable) return
-
-        val label = buildString {
-            append(focused.hintText ?: "")
-            append(" ")
-            append(focused.contentDescription ?: "")
-            append(" ")
-            append(focused.text ?: "")
-            focused.parent?.let { parent ->
-                append(" ")
-                append(parent.text ?: "")
-                for (index in 0 until parent.childCount.coerceAtMost(8)) {
-                    append(" ")
-                    append(parent.getChild(index)?.text ?: "")
+        try {
+            if (focused.isPassword || !focused.isEditable) return
+            val label = describeField(focused).lowercase()
+            val key = matchReleaseField(label)
+            val trackIndex = findTrackIndex(focused, trackFields.length())
+            val value = when {
+                key != null -> releaseFields.optString(key, "")
+                trackIndex != null -> {
+                    val track = trackFields.optJSONObject(trackIndex) ?: return
+                    val trackKey = matchTrackField(label) ?: return
+                    track.optString(trackKey, "")
                 }
+                else -> return
             }
-        }.lowercase()
-
-        val key = matchField(label) ?: return
-        val value = fields.optString(key, "")
-        if (value.isBlank()) return
-
-        val args = android.os.Bundle().apply {
-            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value)
+            if (value.isBlank()) return
+            val args = android.os.Bundle().apply {
+                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value)
+            }
+            focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+        } finally {
+            focused.recycle()
         }
-        focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
     }
 
     private fun collectVisibleText(node: AccessibilityNodeInfo): String {
         val result = StringBuilder()
-        result.append(node.text ?: "")
-        result.append(" ")
-        result.append(node.contentDescription ?: "")
+        result.append(node.text ?: "").append(' ')
+        result.append(node.contentDescription ?: "").append(' ')
         for (index in 0 until node.childCount) {
             val child = node.getChild(index) ?: continue
-            result.append(" ")
-            result.append(collectVisibleText(child))
+            result.append(collectVisibleText(child)).append(' ')
             child.recycle()
         }
         return result.toString()
@@ -79,25 +76,92 @@ class RouteNoteAssistAccessibilityService : AccessibilityService() {
         return null
     }
 
-    private fun matchField(label: String): String? {
-        if (listOf("password", "şifre", "otp", "verification", "card", "payment", "iban",
-                "agreement", "terms", "rights", "ownership", "submit", "publish", "send")
-                .any(label::contains)) return null
+    private fun describeField(node: AccessibilityNodeInfo): String {
+        val parts = mutableListOf<String>()
+        var current: AccessibilityNodeInfo? = node
+        var depth = 0
+        while (current != null && depth < 4) {
+            current.text?.let(parts::add)
+            current.hintText?.let(parts::add)
+            current.contentDescription?.let(parts::add)
+            for (index in 0 until current.childCount.coerceAtMost(12)) {
+                val child = current.getChild(index) ?: continue
+                child.text?.let(parts::add)
+                child.contentDescription?.let(parts::add)
+                child.recycle()
+            }
+            current = current.parent
+            depth++
+        }
+        return parts.joinToString(" ")
+    }
 
+    private fun findTrackIndex(node: AccessibilityNodeInfo, count: Int): Int? {
+        if (count == 1) return 0
+        var current: AccessibilityNodeInfo? = node
+        var depth = 0
+        val pattern = Regex("(?:track|song|par[cç]a)\\s*#?\\s*(\\d+)", RegexOption.IGNORE_CASE)
+        while (current != null && depth < 6) {
+            val text = buildString {
+                append(current.text ?: "").append(' ')
+                append(current.contentDescription ?: "").append(' ')
+                for (index in 0 until current.childCount.coerceAtMost(16)) {
+                    val child = current.getChild(index) ?: continue
+                    append(child.text ?: "").append(' ')
+                    append(child.contentDescription ?: "").append(' ')
+                    child.recycle()
+                }
+            }
+            val number = pattern.find(text)?.groupValues?.getOrNull(1)?.toIntOrNull()
+            if (number != null && number in 1..count) return number - 1
+            current = current.parent
+            depth++
+        }
+        return null
+    }
+
+    private fun matchReleaseField(label: String): String? {
+        if (isSensitiveField(label)) return null
         return when {
-            "email" in label || "e-posta" in label || "contact" in label -> "contact_email"
+            "contact email" in label || "email address" in label || "e-mail" in label ||
+                "e-posta" in label || "contact" in label -> "contact_email"
             "upc" in label || "ean" in label || "barcode" in label -> "upc"
+            "release date" in label || "original release date" in label || "yayın tarihi" in label -> "release_date"
             "release title" in label || "album title" in label || "release name" in label ||
                 "yayın adı" in label || "albüm adı" in label -> "release_title"
-            "artist" in label || "sanatçı" in label -> "release_artist"
-            "label" in label || "plak şirket" in label -> "label"
+            "primary artist" in label || "release artist" in label || "main artist" in label ||
+                "sanatçı" in label -> "release_artist"
+            "label name" in label || "record label" in label || "plak şirket" in label -> "label"
             "p-line" in label || "phonogram" in label || "fonogram" in label -> "p_line"
             "c-line" in label || "copyright" in label || "telif" in label -> "c_line"
-            "genre" in label || "music style" in label || "tür" in label -> "genre"
+            "genre" in label || "music style" in label || "müzik türü" in label -> "genre"
             "language" in label || "dil" in label -> "language"
+            "explicit" in label || "parental advisory" in label -> "explicit"
             else -> null
         }
     }
+
+    private fun matchTrackField(label: String): String? {
+        if (isSensitiveField(label)) return null
+        return when {
+            "isrc" in label -> "isrc"
+            "track title" in label || "song title" in label || "parça adı" in label -> "title"
+            "featuring" in label || "featured artist" in label || "feat." in label -> "featuring_artists"
+            "track artist" in label || "primary artist" in label || "performer" in label -> "primary_artist"
+            "composer" in label || "composers" in label || "besteci" in label -> "composers"
+            "lyricist" in label || "lyricists" in label || "songwriter" in label || "söz yazarı" in label -> "lyricists"
+            "producer" in label || "producers" in label || "yapımcı" in label -> "producers"
+            else -> null
+        }
+    }
+
+    private fun isSensitiveField(label: String): Boolean =
+        listOf(
+            "password", "şifre", "otp", "verification code", "two-factor", "2fa",
+            "card number", "payment", "billing", "iban", "agreement", "terms",
+            "rights declaration", "ownership", "i own", "i have the rights",
+            "submit", "publish", "send", "distribution fee"
+        ).any(label::contains)
 
     override fun onInterrupt() = Unit
 }
