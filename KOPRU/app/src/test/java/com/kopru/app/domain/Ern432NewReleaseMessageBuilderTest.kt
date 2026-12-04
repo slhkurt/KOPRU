@@ -5,6 +5,7 @@ import com.kopru.app.data.db.entity.TrackItemEntity
 import com.kopru.app.data.settings.ArtistSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 import java.time.Instant
 import java.io.StringReader
@@ -48,8 +49,21 @@ class Ern432NewReleaseMessageBuilderTest {
             createdAt = Instant.parse("2026-12-04T10:00:00Z")
         )
 
-        DocumentBuilderFactory.newInstance().newDocumentBuilder()
-            .parse(InputSource(StringReader(result.xml)))
+        val factory = DocumentBuilderFactory.newInstance().apply {
+            isNamespaceAware = true
+            setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+            setFeature("http://xml.org/sax/features/external-general-entities", false)
+            setFeature("http://xml.org/sax/features/external-parameter-entities", false)
+            setAttribute(javax.xml.XMLConstants.ACCESS_EXTERNAL_DTD, "")
+            setAttribute(javax.xml.XMLConstants.ACCESS_EXTERNAL_SCHEMA, "")
+        }
+        val document = factory.newDocumentBuilder().parse(InputSource(StringReader(result.xml)))
+        assertEquals(Ern432NewReleaseMessageBuilder.NAMESPACE, document.documentElement.namespaceURI)
+        assertEquals("NewReleaseMessage", document.documentElement.localName)
+        assertNotNull(document.getElementsByTagNameNS(Ern432NewReleaseMessageBuilder.NAMESPACE, "MessageHeader").item(0))
+        assertNotNull(document.getElementsByTagNameNS(Ern432NewReleaseMessageBuilder.NAMESPACE, "PartyList").item(0))
+        assertNotNull(document.getElementsByTagNameNS(Ern432NewReleaseMessageBuilder.NAMESPACE, "ResourceList").item(0))
+        assertNotNull(document.getElementsByTagNameNS(Ern432NewReleaseMessageBuilder.NAMESPACE, "ReleaseList").item(0))
         assertTrue(result.xml.contains("<ern:NewReleaseMessage"))
         assertTrue(result.xml.contains("AvsVersionId=\"6\""))
         assertTrue(result.xml.contains("<PartyReference>P_ARTIST_1</PartyReference>"))

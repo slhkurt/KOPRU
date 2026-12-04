@@ -81,7 +81,7 @@ object Ern432NewReleaseMessageBuilder {
 
         val xml = buildString {
             appendLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
-            appendLine("<ern:NewReleaseMessage xmlns:ern=\"$NAMESPACE\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"")
+            appendLine("<ern:NewReleaseMessage xmlns:ern=\"$NAMESPACE\" xmlns=\"$NAMESPACE\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"")
             appendLine("  AvsVersionId=\"$AVS_VERSION_ID\" LanguageAndScriptCode=\"$lang\"")
             appendLine("  xsi:schemaLocation=\"$NAMESPACE $SCHEMA_LOCATION\">")
             appendLine("  <MessageHeader>")
