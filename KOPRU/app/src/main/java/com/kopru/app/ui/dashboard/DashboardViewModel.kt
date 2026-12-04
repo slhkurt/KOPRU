@@ -160,7 +160,10 @@ class DashboardViewModel(
                     val info = AudioAssetInspector.inspect(context, uri)
                     repository.attachAudio(
                         track, info.uri.toString(), info.mimeType,
-                        info.durationMs ?: error("Ses süresi okunamadı.")
+                        info.durationMs ?: error("Ses süresi okunamadı."),
+                        info.sampleRateHz,
+                        info.channelCount,
+                        info.bitrateBps
                     )
                 }
             }.onSuccess { _message.value = "Ses dosyası parça kaydına eklendi." }
