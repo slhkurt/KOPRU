@@ -52,6 +52,7 @@ import com.kopru.app.domain.Ern432NewReleaseMessageBuilder
 import com.kopru.app.data.repository.DashboardSnapshot
 import com.kopru.app.routenote.RouteNoteHandoffSession
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -125,7 +126,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
             onRouteNoteAssist = { id ->
                 state.releases.firstOrNull { it.id == id }?.let { release ->
                     screenScope.launch {
-                        val tracks = viewModel.observeTracks(id).kotlinx.coroutines.flow.first()
+                        val tracks = viewModel.observeTracks(id).first()
                         RouteNoteHandoffSession.stage(context, release, artistSettings, tracks)
                         routeNoteAssistReleaseId = id
                     }
