@@ -72,6 +72,28 @@ class DashboardViewModel(
         }
     }
 
+    fun saveArtistProfile(
+        artist: String, legalName: String, email: String,
+        composer: String, lyricist: String, label: String, copyrightLines: String
+    ) {
+        viewModelScope.launch {
+            runCatching {
+                val parts = copyrightLines.split('\u001f', limit = 2)
+                settingsStore.update(settings.value.copy(
+                    artistName = artist.trim(),
+                    legalName = legalName.trim(),
+                    contactEmail = email.trim(),
+                    defaultComposer = composer.trim(),
+                    defaultLyricist = lyricist.trim(),
+                    labelName = label.trim(),
+                    phonogramCopyright = parts.getOrElse(0) { "" }.trim(),
+                    copyright = parts.getOrElse(1) { "" }.trim()
+                ))
+            }.onSuccess { _message.value = "Sanatçı profili ve RouteNote varsayılanları kaydedildi." }
+                .onFailure { _message.value = it.message ?: "Sanatçı profili kaydedilemedi." }
+        }
+    }
+
     fun saveErnSettings(senderDpid: String, recipientDpid: String, language: String) {
         viewModelScope.launch {
             runCatching {
@@ -122,7 +144,10 @@ class DashboardViewModel(
         viewModelScope.launch {
             runCatching {
                 repository.updateReleaseMetadata(
-                    release, title, artist, upc, label, pLine, cLine,
+                    release, title, artist.ifBlank { settings.value.artistName }, upc,
+                    label.ifBlank { settings.value.labelName },
+                    pLine.ifBlank { settings.value.phonogramCopyright },
+                    cLine.ifBlank { settings.value.copyright },
                     genre, language, explicit, aiDisclosure, ddexReleaseType
                 )
             }.onSuccess { _message.value = "Yayın künyesi kaydedildi." }
