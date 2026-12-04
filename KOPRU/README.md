@@ -32,3 +32,16 @@ chmod +x scripts/sync_github.sh
 - Her yayın 1–6 parça içerir.
 - Dağıtım servislerine gerçek gönderim, ilgili sağlayıcının sözleşmeli API erişimi ve kimlik bilgileri bağlanmadan yapılmış sayılmaz.
 - Dashboard'daki dinlenme ve finans rakamları yalnızca Room'a kaydedilmiş gerçek kullanıcı kayıtlarından hesaplanır; demo veri üretilmez.
+
+
+## Aşama 3 — Parça varlıkları ve metadata
+- Yayın detay penceresinde parça adı ve ISRC düzenleme
+- ISRC normalize etme ve 12 karakterli biçim kontrolü
+- Android belge seçici ile ses dosyası seçme; URI okuma iznini kalıcılaştırma denemesi
+- WAV, FLAC, MP3, AAC, OGG ve M4A MIME türleri için izin listesi
+- Ses süresi ve dosya boyutu kontrolü (500 MB üst sınırı)
+- Ses URI'si, MIME türü ve süre bilgisini Room parça kaydına bağlama
+- ISRC ve ses MIME doğrulama birim testleri
+
+### Ses dosyası notu
+Bu aşama ses dosyasını cihazdaki belge sağlayıcısından seçer ve uygulama veritabanına URI/metadata kaydeder; dosyayı dağıtım servisine yüklemez, WAV/FLAC codec parametrelerini mastering standardına göre doğrulamaz ve DDEX paketi oluşturmaz. Dağıtım öncesinde sağlayıcının teslim teknik şartnamesine göre ayrıca kalite kontrol yapılmalıdır.
