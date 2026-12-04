@@ -208,3 +208,4 @@ RouteNote teknik yönergeleri:
 - https://support.routenote.com/kb-article/what-are-the-audio-file-requirements/
 - https://support.routenote.com/kb-article/what-are-the-album-artwork-requirements/
 - https://routenote.com/blog/create-releases-directly-in-routenote-app/
+- MediaExtractor her kapsayıcı/codec için bitrate alanını sunmayabilir; böyle bir durumda kontrol listesi değeri bilinmiyor olarak bırakır ve RouteNote tarafında doğrulama ister.
