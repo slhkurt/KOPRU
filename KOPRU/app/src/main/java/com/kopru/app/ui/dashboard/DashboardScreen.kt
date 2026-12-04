@@ -40,6 +40,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.kopru.app.data.db.entity.TrackItemEntity
 import com.kopru.app.data.db.entity.ReleaseBatchEntity
+import com.kopru.app.data.db.entity.StreamMetricEntity
+import com.kopru.app.data.db.entity.CashFlowEntity
 import com.kopru.app.domain.ReleaseReadinessValidator
 import com.kopru.app.domain.ReadinessSeverity
 import com.kopru.app.domain.Ern432PreflightValidator
@@ -69,6 +71,8 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     var showCashFlowDialog by remember { mutableStateOf(false) }
     var ernReleaseId by remember { mutableStateOf<String?>(null) }
     val artistSettings by viewModel.settings.collectAsState()
+    val streamMetrics by viewModel.streamMetrics.collectAsState()
+    val cashFlows by viewModel.cashFlows.collectAsState()
     val context = LocalContext.current
     val artworkPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val release = metadataReleaseId?.let { id -> state.releases.firstOrNull { it.id == id } }
@@ -103,6 +107,8 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     ) { padding ->
         DashboardContent(
             state = state,
+            streamMetrics = streamMetrics,
+            cashFlows = cashFlows,
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
             onDelete = viewModel::deleteRelease,
             onOpen = { selectedReleaseId = it },
@@ -196,6 +202,8 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
 @Composable
 private fun DashboardContent(
     state: DashboardSnapshot,
+    streamMetrics: List<StreamMetricEntity>,
+    cashFlows: List<CashFlowEntity>,
     modifier: Modifier = Modifier,
     onDelete: (String) -> Unit,
     onOpen: (String) -> Unit,
@@ -222,6 +230,27 @@ private fun DashboardContent(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MetricCard("Net bakiye", currency.format(state.netBalanceMinor / 100.0), Modifier.weight(1f))
                 MetricCard("Bekleyen", currency.format(state.pendingIncomeMinor / 100.0), Modifier.weight(1f))
+            }
+        }
+        item {
+            Text("Son dinlenme kayıtları", style = MaterialTheme.typography.titleMedium)
+            if (streamMetrics.isEmpty()) Text("Henüz manuel dinlenme kaydı yok.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else streamMetrics.take(3).forEach { metric ->
+                Text("${metric.platform} • ${NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(metric.streamCount)} dinlenme")
+            }
+        }
+        item {
+            Text("Son finansal kayıtlar", style = MaterialTheme.typography.titleMedium)
+            if (cashFlows.isEmpty()) Text("Henüz gelir/gider kaydı yok.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else cashFlows.take(3).forEach { entry ->
+                val label = when (entry.transactionType) {
+                    "INCOME" -> "Gelir"
+                    "FEE" -> "Komisyon"
+                    "WITHDRAWAL" -> "Çekim"
+                    else -> "Gider"
+                }
+                val amount = NumberFormat.getCurrencyInstance(Locale("tr", "TR")).format(entry.amountMinor / 100.0)
+                Text("$label • $amount • ${entry.status}")
             }
         }
         item { Text("Yayın taslakları", style = MaterialTheme.typography.titleLarge) }
