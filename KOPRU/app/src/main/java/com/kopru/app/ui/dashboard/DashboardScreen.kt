@@ -58,6 +58,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     var selectedReleaseId by remember { mutableStateOf<String?>(null) }
     var readinessReleaseId by remember { mutableStateOf<String?>(null) }
     var metadataReleaseId by remember { mutableStateOf<String?>(null) }
+    var exportReleaseId by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val artworkPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val release = metadataReleaseId?.let { id -> state.releases.firstOrNull { it.id == id } }
@@ -67,8 +68,9 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
         }
     }
     val archivePicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        val releaseId = metadataReleaseId
+        val releaseId = exportReleaseId
         if (uri != null && releaseId != null) viewModel.exportPackage(context.applicationContext, releaseId, uri)
+        exportReleaseId = null
     }
 
     LaunchedEffect(message) {
@@ -92,7 +94,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
             onOpen = { selectedReleaseId = it },
             onReadiness = { readinessReleaseId = it },
             onMetadata = { metadataReleaseId = it },
-            onExport = { id -> metadataReleaseId = id; archivePicker.launch("KOPRU_yayin_hazirlik.zip") }
+            onExport = { id -> exportReleaseId = id; archivePicker.launch("KOPRU_yayin_hazirlik.zip") }
         )
     }
 
@@ -229,7 +231,7 @@ private fun CreateReleaseDialog(onDismiss: () -> Unit, onSave: (String, String) 
         title = { Text("Yeni yayın taslağı") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(title, { title = it }, label = { Text("Yayın adı") }, singleLine = true)
+                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Yayın adı") }, singleLine = true)
                 OutlinedTextField(
                     tracks, { tracks = it }, label = { Text("Parça adları") },
                     placeholder = { Text("Her satıra bir parça (1–6)") }, minLines = 3
@@ -398,20 +400,20 @@ private fun ReleaseMetadataDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedTextField(title, { title = it }, label = { Text("Yayın adı") }, singleLine = true)
-                OutlinedTextField(artist, { artist = it }, label = { Text("Ana sanatçı") }, singleLine = true)
-                OutlinedTextField(upc, { upc = it }, label = { Text("UPC / EAN (isteğe bağlı)") }, singleLine = true)
-                OutlinedTextField(label, { label = it }, label = { Text("Label / plak şirketi") }, singleLine = true)
-                OutlinedTextField(pLine, { pLine = it }, label = { Text("℗ Fonogram hakkı") }, singleLine = true)
-                OutlinedTextField(cLine, { cLine = it }, label = { Text("© Yayın hakkı") }, singleLine = true)
-                OutlinedTextField(genre, { genre = it }, label = { Text("Tür") }, singleLine = true)
-                OutlinedTextField(language, { language = it }, label = { Text("Dil kodu (örn. tr)") }, singleLine = true)
+                OutlinedTextField(value = artist, onValueChange = { artist = it }, label = { Text("Ana sanatçı") }, singleLine = true)
+                OutlinedTextField(value = upc, onValueChange = { upc = it }, label = { Text("UPC / EAN (isteğe bağlı)") }, singleLine = true)
+                OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text("Label / plak şirketi") }, singleLine = true)
+                OutlinedTextField(value = pLine, onValueChange = { pLine = it }, label = { Text("℗ Fonogram hakkı") }, singleLine = true)
+                OutlinedTextField(value = cLine, onValueChange = { cLine = it }, label = { Text("© Yayın hakkı") }, singleLine = true)
+                OutlinedTextField(value = genre, onValueChange = { genre = it }, label = { Text("Tür") }, singleLine = true)
+                OutlinedTextField(value = language, onValueChange = { language = it }, label = { Text("Dil kodu (örn. tr)") }, singleLine = true)
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text("Explicit içerik")
                     Spacer(Modifier.weight(1f))
                     Switch(checked = explicit, onCheckedChange = { explicit = it })
                 }
                 OutlinedTextField(
-                    aiDisclosure, { aiDisclosure = it },
+                    value = aiDisclosure, onValueChange = { aiDisclosure = it },
                     label = { Text("AI beyanı (NOT_USED / USED / NOT_DECLARED)") },
                     singleLine = true
                 )
