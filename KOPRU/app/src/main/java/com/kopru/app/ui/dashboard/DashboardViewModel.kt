@@ -184,7 +184,7 @@ class DashboardViewModel(
                     }
                     ReleasePackageExporter.export(context.contentResolver, destination, context.cacheDir, release, tracks, ernXml)
                 }
-            }.onSuccess { _message.value = "RouteNote aktarım paketi oluşturuldu. RouteNote içinde ses ve kapak dosyalarını yükleyip gönderimi tamamlayın; henüz yayın gönderilmedi." }
+            }.onSuccess { _message.value = "Dağıtım paketi oluşturuldu. Bu paket henüz herhangi bir müzik mağazasına gönderilmedi; yetkili dağıtım bağlantısı gereklidir." }
                 .onFailure { _message.value = it.message ?: "Arşiv dışa aktarılamadı." }
         }
     }
