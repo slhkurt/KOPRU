@@ -4,8 +4,8 @@ import android.content.ContentResolver
 import android.net.Uri
 import com.kopru.app.data.db.entity.ReleaseBatchEntity
 import com.kopru.app.data.db.entity.TrackItemEntity
-import com.kopru.app.domain.ReleaseManifestBuilder
 import com.kopru.app.domain.Ern432ReleaseMappingPlanBuilder
+import com.kopru.app.domain.ReleaseManifestBuilder
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -29,17 +29,13 @@ object ReleasePackageExporter {
             ?: error("Hedef arşiv dosyası oluşturulamadı.")
         ZipOutputStream(output.buffered()).use { zip ->
             zip.putNextEntry(ZipEntry("manifest/README.txt"))
-            zip.write(
-                (if (ernXml == null) "KOPRU yerel hazırlık arşividir. DDEX XML taslağı eklenmemiştir. DSP teslimatı veya XSD doğrulaması yapılmamıştır.\n" else "KOPRU yerel hazırlık arşividir. İçindeki ERN XML temel NewReleaseMessage taslağıdır; XSD/AVS/profile doğrulaması veya DSP teslimatı yapılmamıştır.\n")
-                    .toByteArray(Charsets.UTF_8)
-            )
-            zip.closeEntry()
-
-            if (ernXml != null) {
-                zip.putNextEntry(ZipEntry("metadata/ern-4.3.2.xml"))
-                zip.write(ernXml.toByteArray(Charsets.UTF_8))
-                zip.closeEntry()
+            val readme = if (ernXml == null) {
+                "KOPRU yerel hazırlık arşividir. DDEX XML taslağı eklenmemiştir. DSP teslimatı veya XSD doğrulaması yapılmamıştır.\n"
+            } else {
+                "KOPRU yerel hazırlık arşividir. metadata/ern-4.3.2.xml temel NewReleaseMessage taslağıdır; XSD/AVS/profile/Schematron doğrulaması veya DSP teslimatı yapılmamıştır.\n"
             }
+            zip.write(readme.toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
 
             zip.putNextEntry(ZipEntry("manifest/release.json"))
             zip.write(ReleaseManifestBuilder.build(release, tracks).toByteArray(Charsets.UTF_8))
@@ -49,12 +45,16 @@ object ReleasePackageExporter {
             zip.write(Ern432ReleaseMappingPlanBuilder.build(release, tracks).json.toByteArray(Charsets.UTF_8))
             zip.closeEntry()
 
-            addContent(zip, resolver, Uri.parse(release.artworkUri), artworkPath)
+            if (ernXml != null) {
+                zip.putNextEntry(ZipEntry("metadata/ern-4.3.2.xml"))
+                zip.write(ernXml.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
 
+            addContent(zip, resolver, Uri.parse(release.artworkUri), artworkPath)
             tracks.sortedBy { it.trackNumber }.forEach { track ->
                 val audioUri = track.audioUri ?: error("${track.trackNumber}. parçanın ses dosyası eksik.")
-                val entryPath = ReleaseManifestBuilder.audioEntryPath(track)
-                addContent(zip, resolver, Uri.parse(audioUri), entryPath)
+                addContent(zip, resolver, Uri.parse(audioUri), ReleaseManifestBuilder.audioEntryPath(track))
             }
             zip.finish()
         }
