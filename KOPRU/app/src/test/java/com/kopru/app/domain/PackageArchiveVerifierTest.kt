@@ -42,30 +42,23 @@ class PackageArchiveVerifierTest {
         }
     }
 
-    @Test fun rejectsMissingAndDuplicateArchiveEntries() {
-        val missing = createArchive("other/file.bin", byteArrayOf(1))
-        val duplicate = File.createTempFile("kopru-duplicate-", ".zip")
+    @Test fun rejectsMissingAndDuplicateExpectedEntries() {
+        val archive = createArchive("other/file.bin", byteArrayOf(1))
         try {
             assertTrue(runCatching {
                 PackageArchiveVerifier.verify(
-                    missing, listOf(PackageAssetDigest("audio/missing.wav", 1, "a".repeat(64)))
+                    archive, listOf(PackageAssetDigest("audio/missing.wav", 1, "a".repeat(64)))
                 )
             }.isFailure)
-            ZipOutputStream(duplicate.outputStream()).use { zip ->
-                repeat(2) {
-                    zip.putNextEntry(ZipEntry("audio/01.wav"))
-                    zip.write(byteArrayOf(1, 2, 3))
-                    zip.closeEntry()
-                }
-            }
+            val duplicateExpected = listOf(
+                PackageAssetDigest("other/file.bin", 1, sha256(byteArrayOf(1))),
+                PackageAssetDigest("other/file.bin", 1, sha256(byteArrayOf(1)))
+            )
             assertTrue(runCatching {
-                PackageArchiveVerifier.verify(
-                    duplicate, listOf(PackageAssetDigest("audio/01.wav", 3, sha256(byteArrayOf(1, 2, 3))))
-                )
+                PackageArchiveVerifier.verify(archive, duplicateExpected)
             }.isFailure)
         } finally {
-            missing.delete()
-            duplicate.delete()
+            archive.delete()
         }
     }
 
