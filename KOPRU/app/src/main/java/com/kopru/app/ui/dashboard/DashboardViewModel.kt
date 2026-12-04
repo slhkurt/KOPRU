@@ -182,7 +182,7 @@ class DashboardViewModel(
                             release, tracks, settings.value, it
                         ).xml
                     }
-                    ReleasePackageExporter.export(context.contentResolver, destination, context.cacheDir, release, tracks, ernXml)
+                    ReleasePackageExporter.export(context.contentResolver, destination, context.cacheDir, release, tracks, ernXml, settings.value)
                 }
             }.onSuccess { _message.value = "RouteNote aktarım paketi oluşturuldu. RouteNote içinde ses ve kapak dosyalarını yükleyip gönderimi tamamlayın; henüz yayın gönderilmedi." }
                 .onFailure { _message.value = it.message ?: "Arşiv dışa aktarılamadı." }
