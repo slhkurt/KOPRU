@@ -21,7 +21,7 @@ object RouteNoteHandoffBuilder {
         val headers = listOf(
             "release_title", "release_artist", "contact_email", "label", "p_line", "c_line", "genre",
             "language", "release_date", "upc", "explicit", "ai_disclosure",
-            "track_number", "track_title", "track_version", "track_artist",
+            "track_number", "track_title", "track_version", "track_artist", "featuring_artists",
             "composer", "lyricist", "producer", "isrc", "audio_file"
         )
         val rows = tracks.sortedBy { it.trackNumber }.map { track ->
@@ -33,7 +33,7 @@ object RouteNoteHandoffBuilder {
                 release.language, date, release.upc.orEmpty(), release.isExplicit.toString(),
                 release.aiDisclosure,
                 track.trackNumber.toString(), track.title, track.version,
-                track.primaryArtist.ifBlank { profile.artistName },
+                track.primaryArtist.ifBlank { profile.artistName }, track.featuringArtists,
                 track.composers.ifBlank { profile.defaultComposer },
                 track.lyricists.ifBlank { profile.defaultLyricist },
                 track.producers, track.isrc.orEmpty(), ReleaseManifestBuilder.audioEntryPath(track)
