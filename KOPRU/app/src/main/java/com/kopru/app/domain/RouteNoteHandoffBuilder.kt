@@ -26,8 +26,10 @@ object RouteNoteHandoffBuilder {
         )
         val rows = tracks.sortedBy { it.trackNumber }.map { track ->
             listOf(
-                release.title, release.primaryArtist.ifBlank { profile.artistName }, release.labelName,
-                release.phonogramCopyright, release.copyright, release.genre,
+                release.title, release.primaryArtist.ifBlank { profile.artistName },
+                release.labelName.ifBlank { profile.labelName },
+                release.phonogramCopyright.ifBlank { profile.phonogramCopyright },
+                release.copyright.ifBlank { profile.copyright }, release.genre,
                 release.language, date, release.upc.orEmpty(), release.isExplicit.toString(),
                 release.aiDisclosure,
                 track.trackNumber.toString(), track.title, track.version,
