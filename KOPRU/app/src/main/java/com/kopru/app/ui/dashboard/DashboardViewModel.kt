@@ -139,7 +139,12 @@ class DashboardViewModel(
                 withContext(Dispatchers.IO) {
                     val release = repository.getReleaseForExport(releaseId)
                     val tracks = repository.getTracksForExport(releaseId)
-                    val ernXml = release.ddexReleaseType?.let {\n                        com.kopru.app.domain.Ern432NewReleaseMessageBuilder.build(\n                            release, tracks, settings.value, it\n                        ).xml\n                    }\n                    ReleasePackageExporter.export(context.contentResolver, destination, release, tracks, ernXml)
+                    val ernXml = release.ddexReleaseType?.let {
+                        com.kopru.app.domain.Ern432NewReleaseMessageBuilder.build(
+                            release, tracks, settings.value, it
+                        ).xml
+                    }
+                    ReleasePackageExporter.export(context.contentResolver, destination, release, tracks, ernXml)
                 }
             }.onSuccess { _message.value = "Hazırlık arşivi dışa aktarıldı." }
                 .onFailure { _message.value = it.message ?: "Arşiv dışa aktarılamadı." }
