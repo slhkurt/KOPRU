@@ -21,6 +21,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.math.BigDecimal
+import java.util.Locale
+import kotlinx.coroutines.flow.SharingStarted
 
 class DashboardViewModel(
     private val repository: ReleaseRepository,
@@ -36,6 +39,40 @@ class DashboardViewModel(
     val message: StateFlow<String?> = _message.asStateFlow()
 
     fun observeTracks(releaseId: String) = repository.observeTracks(releaseId)
+    val streamMetrics = repository.observeStreamMetrics().stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList()
+    )
+    val cashFlows = repository.observeCashFlows().stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList()
+    )
+
+    fun recordStreams(platform: String, countText: String, note: String) {
+        viewModelScope.launch {
+            runCatching {
+                val count = countText.trim().toLong()
+                repository.recordStreams(platform, count, note)
+            }.onSuccess { _message.value = "Dinlenme kaydı eklendi." }
+                .onFailure { _message.value = it.message ?: "Dinlenme kaydı eklenemedi." }
+        }
+    }
+
+    fun recordCashFlow(type: String, amountText: String, description: String, platform: String, pending: Boolean) {
+        viewModelScope.launch {
+            runCatching {
+                val raw = amountText.trim().replace(" ", "")
+                val normalized = if (raw.contains(",")) raw.replace(".", "").replace(",", ".") else raw
+                val minor = BigDecimal(normalized).movePointRight(2).longValueExact()
+                repository.recordCashFlow(
+                    transactionType = type,
+                    amountMinor = minor,
+                    description = description,
+                    platform = platform,
+                    status = if (pending && type == "INCOME") "PENDING" else "APPROVED"
+                )
+            }.onSuccess { _message.value = "Finansal kayıt eklendi." }
+                .onFailure { _message.value = it.message ?: "Finansal kayıt eklenemedi." }
+        }
+    }
 
     fun saveErnSettings(senderDpid: String, recipientDpid: String, language: String) {
         viewModelScope.launch {
