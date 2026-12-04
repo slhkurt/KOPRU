@@ -125,15 +125,22 @@ object Ern432NewReleaseMessageBuilder {
             appendLine("      <DisplayArtistName>${xml(release.primaryArtist)}</DisplayArtistName>")
             appendLine("      <DisplayArtist SequenceNumber=\"1\"><ArtistPartyReference>${artistPartyRefs.getValue(release.primaryArtist.trim())}</ArtistPartyReference><DisplayArtistRole>MainArtist</DisplayArtistRole></DisplayArtist>")
             appendLine("      <ReleaseLabelReference IsDefault=\"true\">P_LABEL</ReleaseLabelReference>")
-            appendLine("      <DisplayGenre><GenreText>${xml(release.genre)}</GenreText></DisplayGenre>")
-            appendLine("      <ReleaseDate>$date</ReleaseDate>")
-            ordered.forEach { appendLine("      <ReleaseResourceReference>A_TRACK_${it.trackNumber}</ReleaseResourceReference>") }
             if (release.phonogramCopyright.isNotBlank()) {
                 appendLine("      <PLine><PLineText>${xml(release.phonogramCopyright)}</PLineText></PLine>")
             }
             if (release.copyright.isNotBlank()) {
                 appendLine("      <CLine><CLineText>${xml(release.copyright)}</CLineText></CLine>")
             }
+            val totalDuration = ordered.sumOf { it.audioDurationMs!! }
+            appendLine("      <Duration>${isoDuration(totalDuration)}</Duration>")
+            appendLine("      <DisplayGenre><GenreText>${xml(release.genre)}</GenreText></DisplayGenre>")
+            appendLine("      <ReleaseDate>$date</ReleaseDate>")
+            appendLine("      <ResourceGroup>")
+            appendLine("        <SequenceNumber>1</SequenceNumber>")
+            ordered.forEach { track ->
+                appendLine("        <ResourceGroupContentItem><SequenceNumber>${track.trackNumber}</SequenceNumber><ReleaseResourceReference>A_TRACK_${track.trackNumber}</ReleaseResourceReference></ResourceGroupContentItem>")
+            }
+            appendLine("      </ResourceGroup>")
             appendLine("    </Release>")
             appendLine("  </ReleaseList>")
             appendLine("</ern:NewReleaseMessage>")
