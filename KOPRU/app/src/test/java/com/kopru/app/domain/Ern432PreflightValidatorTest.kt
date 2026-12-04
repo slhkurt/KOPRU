@@ -42,6 +42,6 @@ class Ern432PreflightValidatorTest {
     @Test fun declaresCurrentErn432SchemaConstants() {
         assertTrue(Ern432PreflightValidator.NAMESPACE.endsWith("/432"))
         assertTrue(Ern432PreflightValidator.SCHEMA_LOCATION.endsWith("/release-notification.xsd"))
-        assertTrue(Ern432PreflightValidator.AVS_VERSION_ID == "4")
+        assertTrue(Ern432PreflightValidator.AVS_VERSION_ID == "6")
     }
 }
