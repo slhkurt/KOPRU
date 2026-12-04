@@ -40,6 +40,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.kopru.app.data.db.entity.TrackItemEntity
 import com.kopru.app.data.db.entity.ReleaseBatchEntity
+import com.kopru.app.data.db.entity.StreamMetricEntity
+import com.kopru.app.data.db.entity.CashFlowEntity
 import com.kopru.app.domain.ReleaseReadinessValidator
 import com.kopru.app.domain.ReadinessSeverity
 import com.kopru.app.domain.Ern432PreflightValidator
@@ -47,6 +49,7 @@ import com.kopru.app.domain.Ern432MessageHeaderBuilder
 import com.kopru.app.domain.Ern432ReleaseMappingPlanBuilder
 import com.kopru.app.domain.Ern432NewReleaseMessageBuilder
 import com.kopru.app.data.repository.DashboardSnapshot
+import java.math.BigDecimal
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -64,8 +67,12 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     var metadataReleaseId by remember { mutableStateOf<String?>(null) }
     var exportReleaseId by remember { mutableStateOf<String?>(null) }
     var showErnSettings by remember { mutableStateOf(false) }
+    var showStreamDialog by remember { mutableStateOf(false) }
+    var showCashFlowDialog by remember { mutableStateOf(false) }
     var ernReleaseId by remember { mutableStateOf<String?>(null) }
     val artistSettings by viewModel.settings.collectAsState()
+    val streamMetrics by viewModel.streamMetrics.collectAsState()
+    val cashFlows by viewModel.cashFlows.collectAsState()
     val context = LocalContext.current
     val artworkPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val release = metadataReleaseId?.let { id -> state.releases.firstOrNull { it.id == id } }
@@ -92,7 +99,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("KÖPRÜ") }, actions = { TextButton(onClick = { showErnSettings = true }) { Text("DDEX") } }) },
+        topBar = { TopAppBar(title = { Text("KÖPRÜ") }, actions = { TextButton(onClick = { showStreamDialog = true }) { Text("Dinlenme +") }; TextButton(onClick = { showCashFlowDialog = true }) { Text("Gelir +") }; TextButton(onClick = { showErnSettings = true }) { Text("DDEX") } }) },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             FloatingActionButton(onClick = { showCreateDialog = true }) { Text("+") }
@@ -100,6 +107,8 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     ) { padding ->
         DashboardContent(
             state = state,
+            streamMetrics = streamMetrics,
+            cashFlows = cashFlows,
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
             onDelete = viewModel::deleteRelease,
             onOpen = { selectedReleaseId = it },
@@ -107,6 +116,22 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
             onMetadata = { metadataReleaseId = it },
             onExport = { id -> exportReleaseId = id; archivePicker.launch("KOPRU_yayin_hazirlik.zip") },
             onErnPreflight = { ernReleaseId = it }
+        )
+    }
+
+    if (showStreamDialog) {
+        StreamMetricDialog(
+            onSave = { platform, count, note -> viewModel.recordStreams(platform, count, note) },
+            onDismiss = { showStreamDialog = false }
+        )
+    }
+
+    if (showCashFlowDialog) {
+        CashFlowDialog(
+            onSave = { type, amount, description, platform, pending ->
+                viewModel.recordCashFlow(type, amount, description, platform, pending)
+            },
+            onDismiss = { showCashFlowDialog = false }
         )
     }
 
@@ -177,6 +202,8 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
 @Composable
 private fun DashboardContent(
     state: DashboardSnapshot,
+    streamMetrics: List<StreamMetricEntity>,
+    cashFlows: List<CashFlowEntity>,
     modifier: Modifier = Modifier,
     onDelete: (String) -> Unit,
     onOpen: (String) -> Unit,
@@ -203,6 +230,27 @@ private fun DashboardContent(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MetricCard("Net bakiye", currency.format(state.netBalanceMinor / 100.0), Modifier.weight(1f))
                 MetricCard("Bekleyen", currency.format(state.pendingIncomeMinor / 100.0), Modifier.weight(1f))
+            }
+        }
+        item {
+            Text("Son dinlenme kayıtları", style = MaterialTheme.typography.titleMedium)
+            if (streamMetrics.isEmpty()) Text("Henüz manuel dinlenme kaydı yok.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else streamMetrics.take(3).forEach { metric ->
+                Text("${metric.platform} • ${NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(metric.streamCount)} dinlenme")
+            }
+        }
+        item {
+            Text("Son finansal kayıtlar", style = MaterialTheme.typography.titleMedium)
+            if (cashFlows.isEmpty()) Text("Henüz gelir/gider kaydı yok.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else cashFlows.take(3).forEach { entry ->
+                val label = when (entry.transactionType) {
+                    "INCOME" -> "Gelir"
+                    "FEE" -> "Komisyon"
+                    "WITHDRAWAL" -> "Çekim"
+                    else -> "Gider"
+                }
+                val amount = NumberFormat.getCurrencyInstance(Locale("tr", "TR")).format(entry.amountMinor / 100.0)
+                Text("$label • $amount • ${entry.status}")
             }
         }
         item { Text("Yayın taslakları", style = MaterialTheme.typography.titleLarge) }
@@ -621,4 +669,90 @@ private fun persistDocumentReadPermission(
     "Dosya sağlayıcısı kalıcı okuma izni vermedi. Dosyayı cihazdaki yerel bir klasöre kaydedip yeniden seçin."
 } catch (error: IllegalArgumentException) {
     "Seçilen dosya kalıcı belge iznini desteklemiyor. Dosyayı cihazdaki yerel bir klasöre kaydedip yeniden seçin."
+}
+
+
+@Composable
+private fun StreamMetricDialog(
+    onSave: (String, String, String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var platform by remember { mutableStateOf("Spotify") }
+    var count by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Dinlenme kaydı ekle") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(platform, { platform = it }, label = { Text("Platform") }, singleLine = true)
+                OutlinedTextField(count, { count = it.filter(Char::isDigit) }, label = { Text("Dinlenme sayısı") }, singleLine = true)
+                OutlinedTextField(note, { note = it }, label = { Text("Kaynak / not (isteğe bağlı)") }, singleLine = true)
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Text("Bu kayıt manuel girilir; platform API'sinden otomatik çekilmiş veri değildir.", style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                error = when {
+                    platform.isBlank() -> "Platform adı gerekli."
+                    count.toLongOrNull() == null || count.toLong() <= 0 -> "Geçerli bir dinlenme sayısı girin."
+                    else -> null
+                }
+                if (error == null) { onSave(platform, count, note); onDismiss() }
+            }) { Text("Kaydet") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } }
+    )
+}
+
+@Composable
+private fun CashFlowDialog(
+    onSave: (String, String, String, String, Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var type by remember { mutableStateOf("INCOME") }
+    var amount by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var platform by remember { mutableStateOf("") }
+    var pending by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Gelir / gider kaydı") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { type = "INCOME" }) { Text(if (type == "INCOME") "✓ Gelir" else "Gelir") }
+                    TextButton(onClick = { type = "EXPENSE"; pending = false }) { Text(if (type == "EXPENSE") "✓ Gider" else "Gider") }
+                    TextButton(onClick = { type = "FEE"; pending = false }) { Text(if (type == "FEE") "✓ Komisyon" else "Komisyon") }
+                }
+                OutlinedTextField(amount, { amount = it.filter { c -> c.isDigit() || c == ',' || c == '.' } }, label = { Text("Tutar (TL, ör. 125,50)") }, singleLine = true)
+                OutlinedTextField(description, { description = it }, label = { Text("Açıklama") }, singleLine = true)
+                OutlinedTextField(platform, { platform = it }, label = { Text("Platform (isteğe bağlı)") }, singleLine = true)
+                if (type == "INCOME") {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text("Ödeme bekleniyor")
+                        Spacer(Modifier.weight(1f))
+                        Switch(checked = pending, onCheckedChange = { pending = it })
+                    }
+                }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Text("Tutar TRY olarak saklanır. Kayıt manuel muhasebe girdisidir.", style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val normalized = amount.trim().let { if (it.contains(",")) it.replace(".", "").replace(",", ".") else it }
+                val valid = runCatching { BigDecimal(normalized).movePointRight(2).longValueExact() }.getOrNull()
+                error = when {
+                    valid == null || valid <= 0 -> "Geçerli bir tutar girin."
+                    else -> null
+                }
+                if (error == null) { onSave(type, amount, description, platform, pending); onDismiss() }
+            }) { Text("Kaydet") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } }
+    )
 }
