@@ -141,9 +141,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
         else RouteNoteAssistDialog(
             releaseTitle = release.title,
             onOpenSettings = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
-            onOpenRouteNote = {
-                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.routenote.com/")))
-            },
+            onOpenRouteNote = { openRouteNote(context) },
             onDismiss = { routeNoteAssistReleaseId = null }
         )
     }
