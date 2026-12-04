@@ -37,6 +37,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.kopru.app.data.db.entity.TrackItemEntity
+import com.kopru.app.data.db.entity.ReleaseBatchEntity
+import com.kopru.app.domain.ReleaseReadinessValidator
+import com.kopru.app.domain.ReadinessSeverity
 import com.kopru.app.data.repository.DashboardSnapshot
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -51,6 +54,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     val snackbar = remember { SnackbarHostState() }
     var showCreateDialog by remember { mutableStateOf(false) }
     var selectedReleaseId by remember { mutableStateOf<String?>(null) }
+    var readinessReleaseId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(message) {
         message?.let {
@@ -70,7 +74,8 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
             state = state,
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
             onDelete = viewModel::deleteRelease,
-            onOpen = { selectedReleaseId = it }
+            onOpen = { selectedReleaseId = it },
+            onReadiness = { readinessReleaseId = it }
         )
     }
 
@@ -81,6 +86,16 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
                 viewModel.createRelease(title, tracks)
                 showCreateDialog = false
             }
+        )
+    }
+
+    readinessReleaseId?.let { releaseId ->
+        val release = state.releases.firstOrNull { it.id == releaseId }
+        if (release == null) readinessReleaseId = null
+        else ReleaseReadinessDialog(
+            release = release,
+            viewModel = viewModel,
+            onDismiss = { readinessReleaseId = null }
         )
     }
 
@@ -101,7 +116,8 @@ private fun DashboardContent(
     state: DashboardSnapshot,
     modifier: Modifier = Modifier,
     onDelete: (String) -> Unit,
-    onOpen: (String) -> Unit
+    onOpen: (String) -> Unit,
+    onReadiness: (String) -> Unit
 ) {
     val currency = remember { NumberFormat.getCurrencyInstance(Locale("tr", "TR")) }
     LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -146,6 +162,7 @@ private fun DashboardContent(
                         )
                         Row {
                             TextButton(onClick = { onOpen(release.id) }) { Text("Parça bilgileri") }
+                            TextButton(onClick = { onReadiness(release.id) }) { Text("Yayın kontrolü") }
                             TextButton(onClick = { onDelete(release.id) }) { Text("Taslağı sil") }
                         }
                     }
