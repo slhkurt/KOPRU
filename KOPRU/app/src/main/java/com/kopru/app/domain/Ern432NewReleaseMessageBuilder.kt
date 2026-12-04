@@ -52,6 +52,7 @@ object Ern432NewReleaseMessageBuilder {
         val ordered = tracks.sortedBy { it.trackNumber }
         require(ordered.size in 1..6) { "Yayın 1–6 parça içermelidir." }
         require(ordered.all { it.releaseId == release.id }) { "Başka bir yayına ait parça bulundu." }
+        require(ordered.map { it.id }.distinct().size == ordered.size) { "Aynı parça kaydı birden fazla kez eşlenemez." }
         require(ordered.all { it.title.isNotBlank() && it.primaryArtist.isNotBlank() }) {
             "Her parçanın adı ve sanatçısı zorunludur."
         }
@@ -172,7 +173,12 @@ object Ern432NewReleaseMessageBuilder {
                 '>' -> append("&gt;")
                 '"' -> append("&quot;")
                 '\'' -> append("&apos;")
-                else -> append(ch)
+                else -> {
+                    require(ch.code >= 0x20 || ch == '\t' || ch == '\n' || ch == '\r') {
+                        "XML 1.0 içinde geçersiz kontrol karakteri bulundu."
+                    }
+                    append(ch)
+                }
             }
         }
     }
