@@ -23,7 +23,7 @@ object ReleasePackageExporter {
             ?: error("Hedef arşiv dosyası oluşturulamadı.")
         ZipOutputStream(output.buffered()).use { zip ->
             zip.putNextEntry(ZipEntry("manifest/README.txt"))
-            zip.write("KOPRU yerel hazırlık arşividir. Bu dosya DDEX ERN mesajı değildir; DSP teslimatı veya XSD doğrulaması yapılmamıştır.\\n".toByteArray(Charsets.UTF_8))
+            zip.write("KOPRU yerel hazırlık arşividir. Bu dosya DDEX ERN mesajı değildir; DSP teslimatı veya XSD doğrulaması yapılmamıştır.\n".toByteArray(Charsets.UTF_8))
             zip.closeEntry()
 
             zip.putNextEntry(ZipEntry("manifest/release.json"))
