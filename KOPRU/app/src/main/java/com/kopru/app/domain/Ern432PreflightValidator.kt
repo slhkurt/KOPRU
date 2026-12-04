@@ -62,8 +62,16 @@ object Ern432PreflightValidator {
             else warn("local." + issue.code, issue.message)
         }
 
-        if (release.upc.isNullOrBlank()) {
-            warn("ern.release.icpn", "UPC/EAN bulunmuyor; ERN ReleaseId içinde ICPN alanı üretilemeyecek.")
+        if (release.ddexReleaseType.isNullOrBlank() || release.ddexReleaseType !in Ern432NewReleaseMessageBuilder.RELEASE_TYPES) {
+            block("ern.release.type", "ERN 4.3.2 için ReleaseType seçin (Single, EP, Album veya SingleResourceRelease).")
+        }
+        if (release.upc.isNullOrBlank() || !Gs1CodeValidator.isValid(release.upc)) {
+            block("ern.release.icpn", "ERN ReleaseId için geçerli UPC/EAN zorunludur.")
+        }
+        if (release.labelName.isBlank()) block("ern.release.label", "ERN ReleaseLabelReference için label adı zorunludur.")
+        if (release.genre.isBlank()) block("ern.release.genre", "ERN DisplayGenre için tür bilgisi zorunludur.")
+        if (tracks.any { runCatching { TrackMetadataValidator.normalizeIsrc(it.isrc.orEmpty()) }.getOrNull() == null }) {
+            block("ern.track.isrc", "Her ses kaydı için geçerli ISRC zorunludur.")
         }
         if (tracks.any { it.audioMimeType.isNullOrBlank() }) {
             block("ern.audio.mime", "En az bir parçanın ses MIME türü eksik.")
