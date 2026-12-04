@@ -5,6 +5,7 @@ import android.net.Uri
 import com.kopru.app.data.db.entity.ReleaseBatchEntity
 import com.kopru.app.data.db.entity.TrackItemEntity
 import com.kopru.app.domain.ReleaseManifestBuilder
+import com.kopru.app.domain.Ern432ReleaseMappingPlanBuilder
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -35,6 +36,10 @@ object ReleasePackageExporter {
 
             zip.putNextEntry(ZipEntry("manifest/release.json"))
             zip.write(ReleaseManifestBuilder.build(release, tracks).toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+
+            zip.putNextEntry(ZipEntry("manifest/ern-mapping-plan.json"))
+            zip.write(Ern432ReleaseMappingPlanBuilder.build(release, tracks).json.toByteArray(Charsets.UTF_8))
             zip.closeEntry()
 
             addContent(zip, resolver, Uri.parse(release.artworkUri), artworkPath)
