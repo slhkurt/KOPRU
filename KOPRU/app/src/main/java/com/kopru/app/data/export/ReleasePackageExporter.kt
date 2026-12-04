@@ -62,9 +62,9 @@ object ReleasePackageExporter {
             val zipFile = File(stagingDirectory, "release-package.zip")
             ZipOutputStream(FileOutputStream(zipFile).buffered()).use { zip ->
                 zip.putText("manifest/README.txt", if (ernXml == null) {
-                    "KOPRU yerel hazırlık arşividir. DDEX XML taslağı eklenmemiştir. DSP teslimatı veya XSD doğrulaması yapılmamıştır.\\n"
+                    "KOPRU yerel hazırlık arşividir. DDEX XML taslağı eklenmemiştir. DSP teslimatı veya XSD doğrulaması yapılmamıştır.\n"
                 } else {
-                    "KOPRU yerel hazırlık arşividir. metadata/ern-4.3.2.xml temel NewReleaseMessage taslağıdır; XSD/AVS/profile/Schematron doğrulaması veya DSP teslimatı yapılmamıştır.\\n"
+                    "KOPRU yerel hazırlık arşividir. metadata/ern-4.3.2.xml temel NewReleaseMessage taslağıdır; XSD/AVS/profile/Schematron doğrulaması veya DSP teslimatı yapılmamıştır.\n"
                 })
                 zip.putText("manifest/release.json",
                     ReleaseManifestBuilder.build(release, tracks))
