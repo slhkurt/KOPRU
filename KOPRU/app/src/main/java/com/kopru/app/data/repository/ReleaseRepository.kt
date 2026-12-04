@@ -79,7 +79,8 @@ class ReleaseRepository(
         require(cleanTitle.isNotEmpty()) { "Yayın adı boş bırakılamaz." }
         require(cleanArtist.isNotEmpty()) { "Sanatçı adı boş bırakılamaz." }
         val normalizedUpc = upc.trim().takeIf { it.isNotEmpty() }?.let(Gs1CodeValidator::requireValid)
-        require(aiDisclosure in setOf("NOT_USED", "USED", "NOT_DECLARED")) { "AI beyanı NOT_USED, USED veya NOT_DECLARED olmalıdır." }\n        require(ddexReleaseType.isBlank() || ddexReleaseType in Ern432NewReleaseMessageBuilder.RELEASE_TYPES) { "DDEX yayın türü geçersiz." }
+        require(aiDisclosure in setOf("NOT_USED", "USED", "NOT_DECLARED")) { "AI beyanı NOT_USED, USED veya NOT_DECLARED olmalıdır." }
+        require(ddexReleaseType.isBlank() || ddexReleaseType in Ern432NewReleaseMessageBuilder.RELEASE_TYPES) { "DDEX yayın türü geçersiz." }\n        require(ddexReleaseType.isBlank() || ddexReleaseType in Ern432NewReleaseMessageBuilder.RELEASE_TYPES) { "DDEX yayın türü geçersiz." }
         val current = releaseDao.getById(release.id) ?: error("Yayın bulunamadı.")
         releaseDao.upsert(current.copy(
             title = cleanTitle,
@@ -92,6 +93,7 @@ class ReleaseRepository(
             language = language.trim(),
             isExplicit = isExplicit,
             aiDisclosure = aiDisclosure,
+            ddexReleaseType = ddexReleaseType.trim().takeIf { it.isNotEmpty() },
             updatedAtEpoch = System.currentTimeMillis()
         ))
     }
