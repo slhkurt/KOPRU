@@ -546,7 +546,7 @@ private fun ReleaseMetadataDialog(
 @Composable
 private fun ArtistProfileDialog(
     settings: com.kopru.app.data.settings.ArtistSettings,
-    onSave: (String, String, String, String, String, String, String) -> Unit,
+    onSave: (String, String, String, String, String, String, String, String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var artist by remember { mutableStateOf(settings.artistName) }
@@ -581,7 +581,7 @@ private fun ArtistProfileDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(artist, legalName, email, composer, lyricist, label, pLine + "\u001f" + cLine); onDismiss() }) {
+            TextButton(onClick = { onSave(artist, legalName, email, composer, lyricist, label, pLine, cLine); onDismiss() }) {
                 Text("Profili kaydet")
             }
         },
