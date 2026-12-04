@@ -80,6 +80,7 @@ class ReleaseRepository(
         require(cleanTitle.isNotEmpty()) { "Yayın adı boş bırakılamaz." }
         require(cleanArtist.isNotEmpty()) { "Sanatçı adı boş bırakılamaz." }
         val normalizedUpc = upc.trim().takeIf { it.isNotEmpty() }?.let(Gs1CodeValidator::requireValid)
+        require(aiDisclosure in setOf("NOT_USED", "USED", "NOT_DECLARED")) { "AI beyanı NOT_USED, USED veya NOT_DECLARED olmalıdır." }
         releaseDao.upsert(release.copy(
             title = cleanTitle,
             primaryArtist = cleanArtist,
