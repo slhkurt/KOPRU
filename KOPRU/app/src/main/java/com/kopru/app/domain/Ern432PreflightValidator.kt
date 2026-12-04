@@ -84,7 +84,13 @@ object Ern432PreflightValidator {
         }
         if (release.aiDisclosure == "NOT_DECLARED") {
             warn("ern.ai.disclosure", "AI beyanı netleştirilmedi; ERN 4.3.1+ AI alan eşlemesi için karar gerekiyor.")
+        } else {
+            warn("ern.ai.mapping", "AI beyanı bu temel XML serializer aşamasında henüz ERN alanlarına yazılmıyor.")
         }
+        if (release.isExplicit) {
+            warn("ern.explicit.mapping", "Explicit işareti bu temel XML serializer aşamasında ParentalWarningType alanına henüz yazılmıyor.")
+        }
+        warn("ern.artwork.mapping", "Kapak görseli ZIP arşivinde bulunur ancak bu XML taslağında Image resource olarak eşlenmez.")
         warn("ern.profile", "DSP'ye özel ERN Release Profile ve profile variant henüz seçilmedi.")
         warn("ern.deal", "DSP ile kararlaştırılmış DealTerms, territory ve kullanım koşulları henüz yapılandırılmadı.")
         warn("ern.schema", "Bu ön kontrol resmi XSD/AVS/Schematron doğrulaması değildir.")
