@@ -181,11 +181,23 @@ class ReleaseRepository(
     suspend fun getTracksForExport(releaseId: String): List<TrackItemEntity> =
         trackDao.getByRelease(releaseId)
 
-    suspend fun updateTrackMetadata(track: TrackItemEntity, title: String, isrc: String) {
+    suspend fun updateTrackMetadata(
+        track: TrackItemEntity,
+        title: String,
+        isrc: String,
+        featuringArtists: String,
+        composers: String,
+        lyricists: String,
+        producers: String
+    ) {
         val current = trackDao.getById(track.id) ?: error("Parça bulunamadı.")
         trackDao.upsert(current.copy(
             title = TrackMetadataValidator.requireTrackTitle(title),
             isrc = TrackMetadataValidator.normalizeIsrc(isrc),
+            featuringArtists = featuringArtists.trim(),
+            composers = composers.trim(),
+            lyricists = lyricists.trim(),
+            producers = producers.trim(),
             updatedAtEpoch = System.currentTimeMillis()
         ))
     }
