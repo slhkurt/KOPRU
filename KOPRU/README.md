@@ -189,23 +189,16 @@ DDEX kaynakları:
 - JVM testleri başarılı arşiv, bozulmuş içerik, hatalı boyut, eksik girdi ve yinelenmiş ZIP girdisi senaryolarını kapsar.
 - Bu kontrol ZIP içindeki medya baytlarının bütünlüğünü doğrular; DDEX XSD/AVS, codec kalite şartları veya DSP kabulü yerine geçmez.
 
-## Aşama 20 — kişisel dağıtım paketi
+## Aşama 20 — kişisel ve sağlayıcıdan bağımsız dağıtım paketi
 
-- Android MediaExtractor ile örnekleme hızı, kanal sayısı ve bitrate okunabildiğinde Room'a kaydedilir; dağıtım sağlayıcısı kontrol listesi bilinen uyumsuzlukları ve okunamayan değerleri ayrı gösterir.
+- Android MediaExtractor ile okunabilen örnekleme hızı, kanal sayısı ve bitrate bilgileri Room'a kaydedilir.
+- ZIP içine `distribution/metadata.csv` (yayın künyesi ve parça listesi) ve `distribution/DELIVERY_CHECKLIST.txt` (teslimat öncesi kontrol raporu) eklenir.
+- Paket; yayın manifesti, parça sesleri, kapak, DDEX ERN 4.3.2 taslağı (seçilmişse), eşleme planı ve SHA-256 bütünlük manifestini içerir.
+- Dashboard'da sağlayıcı adı belirtmeyen **Dağıtım paketi oluştur** eylemi bulunur.
+- Uygulama hiçbir sağlayıcıya gönderim yapıldığını iddia etmez; durum mesajı paketin yerel olarak hazırlandığını açıkça belirtir.
 
-- Yayın ZIP arşivine `dağıtım sağlayıcısı/metadata.csv` eklendi: yayın künyesi, UPC, ℗/©, tür, dil, tarih, explicit bilgisi, parça sırası, sanatçı, ISRC ve ZIP içindeki ses dosyası yolları.
-- `dağıtım sağlayıcısı/UPLOAD_CHECKLIST.txt` genel teslimat kontrol adımlarını ve kayıtlı ses/kapak teknik metadata kontrollerini içerir.
-- Dashboard dışa aktarım aksiyonu `dağıtım sağlayıcısı paketi oluştur` olarak adlandırıldı; üst çubuktan dağıtım sağlayıcısı resmi giriş sayfası açılabilir.
-- Başarılı dışa aktarım mesajı paketin oluşturulduğunu, ancak dağıtım sağlayıcısı'a gönderilmediğini açıkça belirtir.
-- Kayıtlı örnekleme/kanal/bitrate metadata'sı eksikse rapor kullanıcıyı dağıtım sağlayıcısı tarafında dosya özelliklerini doğrulamaya yönlendirir; bilinmeyen değerler uygunmuş gibi işaretlenmez.
+### Dağıtım sınırı
 
-### Aşama 20 sınırı
+KÖPRÜ şu an çevrimdışı/yerel bir kişisel yayın hazırlama ve operasyon aracıdır. Spotify, Apple Music ve diğer DSP'lere gerçek teslimat için yetkili bir dağıtım sağlayıcısı veya label partnerinin sözleşmeli teslimat kanalı, kimlik doğrulaması ve teknik onayı gerekir. Bu projede böyle bir partner bağlantısı veya herkese açık, doğrulanmış bir DSP yükleme API'si bulunmuyor. Bu nedenle ZIP oluşturmak, mağazalara gönderim veya yayın onayı anlamına gelmez.
 
-KÖPRÜ, dağıtım sağlayıcısı'a doğrudan yükleme veya moderasyona gönderim yapmaz. Kullanıcı ZIP'i dışa aktardıktan sonra içindeki ses ve kapak dosyalarını dağıtım sağlayıcısı Android uygulamasında/hesabında tek tek yüklemeli, mağaza/bölge seçimini ve sözleşme onayını kendisi tamamlamalıdır. dağıtım sağlayıcısı'un resmi Android uygulaması 20 Kasım 2026 itibarıyla uygulama içinden yayın oluşturma ve dosya yüklemeyi destekler. Harici uygulamaların kullanabileceği, herkese açık ve belgelenmiş bir yükleme API'si bu geliştirmede doğrulanmadı.
-
-dağıtım sağlayıcısı teknik yönergeleri:
-- https://support.dağıtım sağlayıcısı.com/kb-article/how-do-i-create-a-release-on-dağıtım sağlayıcısı/
-- https://support.dağıtım sağlayıcısı.com/kb-article/what-are-the-audio-file-requirements/
-- https://support.dağıtım sağlayıcısı.com/kb-article/what-are-the-album-artwork-requirements/
-- https://dağıtım sağlayıcısı.com/blog/create-releases-directly-in-dağıtım sağlayıcısı-app/
-- MediaExtractor her kapsayıcı/codec için bitrate alanını sunmayabilir; böyle bir durumda kontrol listesi değeri bilinmiyor olarak bırakır ve dağıtım sağlayıcısı tarafında doğrulama ister.
+Sağlayıcıya göre değişen ses formatı, örnekleme hızı, bit derinliği, kapak özellikleri, mağaza/bölge seçimi ve hak sahipliği şartları teslimattan önce o sağlayıcının güncel belgeleriyle doğrulanmalıdır. KÖPRÜ'nün yerel kontrolleri mağaza kabul garantisi değildir.
