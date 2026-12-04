@@ -36,11 +36,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "9.8.2"
+          gradle-version: "9.5.0"
 
       - name: Generate Gradle wrapper
         working-directory: KOPRU
-        run: gradle wrapper --gradle-version 9.8.2 --distribution-type bin
+        run: gradle wrapper --gradle-version 9.5.0 --distribution-type bin
 
       - name: Run unit tests
         working-directory: KOPRU
