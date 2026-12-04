@@ -12,6 +12,8 @@ Paket: `com.kopru.app` • Ana sanatçı: NOKTASIZ
 - Girdi doğrulaması ve birim testleri
 
 ## Derleme ve test
+
+AGP 9 built-in Kotlin ile KSP'nin ürettiği kaynak dizinlerini kaydetme uyumluluğu için `gradle.properties` içinde geçici `android.disallowKotlinSourceSets=false` ayarı bulunur. Bu ayar, KSP'nin Android Variant/SourceSet API geçişi tamamlanana kadar kullanılan uyumluluk çözümüdür.
 Android Studio'da bu klasörü açın. JDK 17 ve Android SDK Platform 37 kurulu olmalıdır.
 Depoda Gradle wrapper bootstrap dosyaları bulunmadığından CI, Gradle 9.6.0 ile wrapper'ı üretir ve ardından birim testleri ile debug APK derlemesini çalıştırır.
 
