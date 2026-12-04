@@ -52,8 +52,9 @@ jobs:
           api-level: 35
           target: google_apis
           arch: x86_64
+          disable-linux-hw-accel: true
           profile: pixel_2
-          emulator-options: -no-window -no-audio -no-boot-anim
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           disable-animations: true
           script: cd KOPRU && ./gradlew --no-daemon connectedDebugAndroidTest
 
