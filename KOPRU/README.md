@@ -129,3 +129,26 @@ DDEX ERN 4.3.2 standardı, MessageHeader alanları ve Implementation Licence ger
 DDEX 4.3.2 resmî XSD'de NewReleaseMessage için MessageHeader, PartyList, ResourceList ve ReleaseList ana bölümleri sıralı olarak tanımlanır; DealList opsiyonel bölümdür. Release Profile ve DealTerms seçimi iş gereksinimine bağlıdır:
 - XSD: https://service.ddex.net/xml/ern/432/release-notification.xsd
 - NewReleaseMessage yapısı: https://ern.ddex.net/electronic-release-notification-message-suite-part-1-definitions-of-messages/6-message-definition/6.2-structure-of-the-newreleasemessage/
+
+
+## Aşama 9 — ERN 4.3.2 temel NewReleaseMessage XML
+
+- Yayın kaydına yayın bazlı `ddexReleaseType` alanı eklendi; Room veritabanı v2 → v3 migration tanımlandı
+- ReleaseType, UPC/EAN, label, genre, her parçanın ISRC'si ve ses kaynağı/süresi doğrulanmadan XML üretilmez
+- Tam bir `ern:NewReleaseMessage` XML taslağı üretilir: MessageHeader, PartyList, SoundRecording ResourceList ve ResourceGroupContentItem sıralaması üzerinden ReleaseList
+- Yayın sanatçısı ve parça sanatçıları ayrı Party referanslarına bağlanır; label Party ve ReleaseLabelReference eşlemesi kurulur
+- Parça ISRC'leri SoundRecordingEdition/ResourceId içine, ses süreleri ISO 8601 duration biçimine yazılır
+- XML önizlemesi DDEX ön kontrol ekranına bağlandı
+- ReleaseType tanımlıysa ZIP dışa aktarımına `metadata/ern-4.3.2.xml` eklenir
+- XML taslağı için birim testleri eklendi
+
+### Aşama 9 sınırları
+Bu çıktı ERN 4.3.2 temel mesaj XML taslağıdır; resmi XSD/AVS/Schematron doğrulaması yapılmış değildir. Bu aşamada DDEX Implementation Licence edinildiği veya DDEX üyelik/DPID sahipliğinin doğrulandığı iddia edilmez; lisans ve sözleşme gereklilikleri tamamlanmadan üretim kullanımı yapılmamalıdır. DSP Release Profile/variant, DealList ve ticari/territory şartları yoktur. Kapak ZIP içinde yer alır fakat XML'de Image resource olarak henüz eşlenmez. Explicit ve AI beyanı alanları da bu serializer aşamasında XML'e yazılmaz. Ses dosyaları için tam DDEX TechnicalDetails/File metadata, hash ve DSP'ye transfer işlemi henüz yoktur. Bu nedenle dosya gerçek DSP teslimatı için hazır veya kabul edilmiş olarak değerlendirilmemelidir.
+
+Room migration:
+- v1 → v2: artwork alanları
+- v2 → v3: `ddexReleaseType`
+
+DDEX kaynakları:
+- ERN 4.3.2 XSD: https://service.ddex.net/xml/ern/432/release-notification.xsd
+- ERN 4.3.2 Release Profile standardı ve DisplayArtist rehberi: https://service.ddex.net/doc/Standards/ERN431/ERN-3306%20-%20ERN%20Part%202%20Release%20profiles%20v2.3.1.pdf

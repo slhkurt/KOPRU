@@ -81,13 +81,14 @@ class DashboardViewModel(
         genre: String,
         language: String,
         explicit: Boolean,
-        aiDisclosure: String
+        aiDisclosure: String,
+        ddexReleaseType: String
     ) {
         viewModelScope.launch {
             runCatching {
                 repository.updateReleaseMetadata(
                     release, title, artist, upc, label, pLine, cLine,
-                    genre, language, explicit, aiDisclosure
+                    genre, language, explicit, aiDisclosure, ddexReleaseType
                 )
             }.onSuccess { _message.value = "Yayın künyesi kaydedildi." }
                 .onFailure { _message.value = it.message ?: "Yayın künyesi kaydedilemedi." }
@@ -138,7 +139,12 @@ class DashboardViewModel(
                 withContext(Dispatchers.IO) {
                     val release = repository.getReleaseForExport(releaseId)
                     val tracks = repository.getTracksForExport(releaseId)
-                    ReleasePackageExporter.export(context.contentResolver, destination, release, tracks)
+                    val ernXml = release.ddexReleaseType?.let {
+                        com.kopru.app.domain.Ern432NewReleaseMessageBuilder.build(
+                            release, tracks, settings.value, it
+                        ).xml
+                    }
+                    ReleasePackageExporter.export(context.contentResolver, destination, release, tracks, ernXml)
                 }
             }.onSuccess { _message.value = "Hazırlık arşivi dışa aktarıldı." }
                 .onFailure { _message.value = it.message ?: "Arşiv dışa aktarılamadı." }

@@ -30,5 +30,6 @@ data class ReleaseBatchEntity(
     val artworkMimeType: String? = null,
     val artworkWidth: Int? = null,
     val artworkHeight: Int? = null,
-    val artworkSizeBytes: Long? = null
+    val artworkSizeBytes: Long? = null,
+    val ddexReleaseType: String? = null
 )
