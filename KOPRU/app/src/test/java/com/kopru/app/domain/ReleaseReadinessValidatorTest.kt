@@ -1,0 +1,49 @@
+package com.kopru.app.domain
+
+import com.kopru.app.data.db.entity.ReleaseBatchEntity
+import com.kopru.app.data.db.entity.TrackItemEntity
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ReleaseReadinessValidatorTest {
+    private fun release() = ReleaseBatchEntity(
+        title = "Tekrar", primaryArtist = "NOKTASIZ", releaseDateEpoch = 1_800_000_000_000,
+        upc = "4006381333931", labelName = "NOKTASIZ", phonogramCopyright = "2026 NOKTASIZ",
+        copyright = "2026 NOKTASIZ", genre = "Electronic", language = "tr",
+        aiDisclosure = "NOT_USED", selectedPlatformsCsv = "spotify"
+    )
+
+    private fun track() = TrackItemEntity(
+        releaseId = "release-1", trackNumber = 1, title = "Tekrar",
+        primaryArtist = "NOKTASIZ", isrc = "TRABC2600001",
+        audioUri = "content://audio/1", audioMimeType = "audio/wav", audioDurationMs = 180_000
+    )
+
+    @Test fun completeReleaseHasNoBlockers() {
+        val report = ReleaseReadinessValidator.validate(release(), listOf(track()))
+        assertTrue(report.isReady)
+        assertEquals(0, report.blockerCount)
+    }
+
+    @Test fun missingAudioAndIsrcAreBlockers() {
+        val incomplete = track().copy(audioUri = null, isrc = null)
+        val report = ReleaseReadinessValidator.validate(release(), listOf(incomplete))
+        assertFalse(report.isReady)
+        assertTrue(report.issues.any { it.code == "track.1.audio" })
+        assertTrue(report.issues.any { it.code == "track.1.isrc" })
+    }
+
+    @Test fun missingUpcIsWarningNotBlocker() {
+        val report = ReleaseReadinessValidator.validate(release().copy(upc = null), listOf(track()))
+        assertTrue(report.isReady)
+        assertTrue(report.issues.any { it.code == "release.upc.missing" })
+    }
+
+    @Test fun trackCountOutsideRangeBlocksReadiness() {
+        val report = ReleaseReadinessValidator.validate(release(), emptyList())
+        assertFalse(report.isReady)
+        assertTrue(report.issues.any { it.code == "tracks.count" })
+    }
+}

@@ -45,3 +45,16 @@ chmod +x scripts/sync_github.sh
 
 ### Ses dosyası notu
 Bu aşama ses dosyasını cihazdaki belge sağlayıcısından seçer ve uygulama veritabanına URI/metadata kaydeder; dosyayı dağıtım servisine yüklemez, WAV/FLAC codec parametrelerini mastering standardına göre doğrulamaz ve DDEX paketi oluşturmaz. Dağıtım öncesinde sağlayıcının teslim teknik şartnamesine göre ayrıca kalite kontrol yapılmalıdır.
+
+
+## Aşama 4 — Yayın ön kontrolü
+- Dashboard yayın kartından "Yayın kontrolü" penceresi
+- Yayın metadata alanları için eksik bilgi denetimi
+- 1–6 parça sınırı ve kesintisiz parça numarası kontrolü
+- Parça adı, sanatçı, ISRC, ses URI'si ve ses süresi kontrolleri
+- GTIN-8, UPC-A/GTIN-12, EAN-13 ve GTIN-14 için GS1 kontrol hanesi doğrulaması
+- Engelleyici eksikler ile tamamlayıcı uyarıların ayrı raporlanması
+- UPC/EAN kaydı zorunlu tutulmaz; girilmişse biçim ve kontrol hanesi geçerli olmalıdır
+
+### Ön kontrol sınırları
+Bu rapor yerel metadata ön kontrolüdür. Barkodun GS1 sisteminde kayıtlı veya kullanıcıya ait olduğunu doğrulamaz. Dağıtım sağlayıcısına göre değişen alanları, görsel şartnamesini, ses codec/bit derinliği/sample rate kalite kontrolünü, hak sahipliğini, DDEX ERN XML şema doğrulamasını veya sağlayıcıya gerçek teslimatı onaylamaz. "Engelleyici eksik yok" ifadesi dağıtıma kabul garantisi değildir.

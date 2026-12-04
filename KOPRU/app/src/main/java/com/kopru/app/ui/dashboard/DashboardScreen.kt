@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -37,6 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.kopru.app.data.db.entity.TrackItemEntity
+import com.kopru.app.data.db.entity.ReleaseBatchEntity
+import com.kopru.app.domain.ReleaseReadinessValidator
+import com.kopru.app.domain.ReadinessSeverity
 import com.kopru.app.data.repository.DashboardSnapshot
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -51,6 +55,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     val snackbar = remember { SnackbarHostState() }
     var showCreateDialog by remember { mutableStateOf(false) }
     var selectedReleaseId by remember { mutableStateOf<String?>(null) }
+    var readinessReleaseId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(message) {
         message?.let {
@@ -70,7 +75,8 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
             state = state,
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
             onDelete = viewModel::deleteRelease,
-            onOpen = { selectedReleaseId = it }
+            onOpen = { selectedReleaseId = it },
+            onReadiness = { readinessReleaseId = it }
         )
     }
 
@@ -81,6 +87,16 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
                 viewModel.createRelease(title, tracks)
                 showCreateDialog = false
             }
+        )
+    }
+
+    readinessReleaseId?.let { releaseId ->
+        val release = state.releases.firstOrNull { it.id == releaseId }
+        if (release == null) readinessReleaseId = null
+        else ReleaseReadinessDialog(
+            release = release,
+            viewModel = viewModel,
+            onDismiss = { readinessReleaseId = null }
         )
     }
 
@@ -101,7 +117,8 @@ private fun DashboardContent(
     state: DashboardSnapshot,
     modifier: Modifier = Modifier,
     onDelete: (String) -> Unit,
-    onOpen: (String) -> Unit
+    onOpen: (String) -> Unit,
+    onReadiness: (String) -> Unit
 ) {
     val currency = remember { NumberFormat.getCurrencyInstance(Locale("tr", "TR")) }
     LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -146,6 +163,7 @@ private fun DashboardContent(
                         )
                         Row {
                             TextButton(onClick = { onOpen(release.id) }) { Text("Parça bilgileri") }
+                            TextButton(onClick = { onReadiness(release.id) }) { Text("Yayın kontrolü") }
                             TextButton(onClick = { onDelete(release.id) }) { Text("Taslağı sil") }
                         }
                     }
@@ -267,4 +285,54 @@ private fun TrackAssetEditor(track: TrackItemEntity, viewModel: DashboardViewMod
             }
         }
     }
+}
+
+
+@Composable
+private fun ReleaseReadinessDialog(
+    release: ReleaseBatchEntity,
+    viewModel: DashboardViewModel,
+    onDismiss: () -> Unit
+) {
+    val tracks by viewModel.observeTracks(release.id).collectAsState(initial = emptyList())
+    val report = remember(release, tracks) {
+        ReleaseReadinessValidator.validate(release, tracks)
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Dağıtım öncesi kontrol") },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    if (report.isReady) "Ön kontrol: engelleyici eksik yok"
+                    else "Ön kontrol: ${report.blockerCount} engelleyici eksik",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (report.isReady) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.error
+                )
+                Text("Uyarı: ${report.warningCount}")
+                if (report.issues.isEmpty()) {
+                    Text("Kontrol edilen alanlarda eksik bulunmadı.")
+                } else {
+                    report.issues.forEach { issue ->
+                        Text(
+                            (if (issue.severity == ReadinessSeverity.BLOCKER) "• Eksik: " else "• Uyarı: ") + issue.message,
+                            color = if (issue.severity == ReadinessSeverity.BLOCKER)
+                                MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Text(
+                    "Bu yerel ön kontroldür. Dağıtım sağlayıcısının teknik şartnamesi, hak sahipliği incelemesi, ses kalite kontrolü ve DDEX şema doğrulamasının yerine geçmez.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Kapat") } }
+    )
 }
