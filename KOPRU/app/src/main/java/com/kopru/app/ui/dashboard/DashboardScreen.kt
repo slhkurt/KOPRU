@@ -67,6 +67,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     var metadataReleaseId by remember { mutableStateOf<String?>(null) }
     var exportReleaseId by remember { mutableStateOf<String?>(null) }
     var showErnSettings by remember { mutableStateOf(false) }
+    var showArtistProfile by remember { mutableStateOf(false) }
     var showStreamDialog by remember { mutableStateOf(false) }
     var showCashFlowDialog by remember { mutableStateOf(false) }
     var ernReleaseId by remember { mutableStateOf<String?>(null) }
@@ -99,7 +100,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("KÖPRÜ") }, actions = { TextButton(onClick = { showStreamDialog = true }) { Text("Dinlenme +") }; TextButton(onClick = { showCashFlowDialog = true }) { Text("Gelir +") }; TextButton(onClick = { showErnSettings = true }) { Text("DDEX") }; TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.routenote.com/"))) }) { Text("RouteNote") } }) },
+        topBar = { TopAppBar(title = { Text("KÖPRÜ") }, actions = { TextButton(onClick = { showStreamDialog = true }) { Text("Dinlenme +") }; TextButton(onClick = { showCashFlowDialog = true }) { Text("Gelir +") }; TextButton(onClick = { showArtistProfile = true }) { Text("Sanatçı profili") }; TextButton(onClick = { showErnSettings = true }) { Text("DDEX") }; TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.routenote.com/"))) }) { Text("RouteNote") } }) },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             FloatingActionButton(onClick = { showCreateDialog = true }) { Text("+") }
@@ -132,6 +133,14 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
                 viewModel.recordCashFlow(type, amount, description, platform, pending)
             },
             onDismiss = { showCashFlowDialog = false }
+        )
+    }
+
+    if (showArtistProfile) {
+        ArtistProfileDialog(
+            settings = artistSettings,
+            onSave = viewModel::saveArtistProfile,
+            onDismiss = { showArtistProfile = false }
         )
     }
 
@@ -533,6 +542,52 @@ private fun ReleaseMetadataDialog(
     )
 }
 
+
+@Composable
+private fun ArtistProfileDialog(
+    settings: com.kopru.app.data.settings.ArtistSettings,
+    onSave: (String, String, String, String, String, String, String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var artist by remember { mutableStateOf(settings.artistName) }
+    var legalName by remember { mutableStateOf(settings.legalName) }
+    var email by remember { mutableStateOf(settings.contactEmail) }
+    var composer by remember { mutableStateOf(settings.defaultComposer) }
+    var lyricist by remember { mutableStateOf(settings.defaultLyricist) }
+    var label by remember { mutableStateOf(settings.labelName) }
+    var pLine by remember { mutableStateOf(settings.phonogramCopyright) }
+    var cLine by remember { mutableStateOf(settings.copyright) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Sanatçı ve RouteNote varsayılanları") },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(artist, { artist = it }, label = { Text("Sanatçı adı") }, singleLine = true)
+                OutlinedTextField(legalName, { legalName = it }, label = { Text("Yasal ad") }, singleLine = true)
+                OutlinedTextField(email, { email = it }, label = { Text("İletişim e-postası") }, singleLine = true)
+                OutlinedTextField(composer, { composer = it }, label = { Text("Varsayılan besteci") }, singleLine = true)
+                OutlinedTextField(lyricist, { lyricist = it }, label = { Text("Varsayılan söz yazarı") }, singleLine = true)
+                OutlinedTextField(label, { label = it }, label = { Text("Plak şirketi / Label (isteğe bağlı)") }, singleLine = true)
+                OutlinedTextField(pLine, { pLine = it }, label = { Text("P-Line / ses kaydı telifi") }, singleLine = true)
+                OutlinedTextField(cLine, { cLine = it }, label = { Text("C-Line / eser telifi") }, singleLine = true)
+                Text(
+                    "Besteci, söz yazarı, P-Line ve C-Line bilgileri yalnızca gerçek katkı ve hak sahipliğini yansıtıyorsa kullan. Boş bırakılan telif alanları otomatik uydurulmaz. Şifre bu profilde saklanmaz.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(artist, legalName, email, composer, lyricist, label, pLine + "\u001f" + cLine); onDismiss() }) {
+                Text("Profili kaydet")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Kapat") } }
+    )
+}
 
 @Composable
 private fun ErnSettingsDialog(
