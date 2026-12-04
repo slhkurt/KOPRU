@@ -4,6 +4,12 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.process.CommandLineArgumentProvider
 import java.io.File
 
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+}
+
 class RoomSchemaArgProvider(
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -13,11 +19,6 @@ class RoomSchemaArgProvider(
         listOf("room.schemaLocation=${schemaDir.absolutePath}")
 }
 
-plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.ksp)
-}
 android {
     namespace = "com.kopru.app"
     compileSdk = 37
