@@ -10,22 +10,14 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/**
- * Short-lived, on-device RouteNote metadata handoff.
- * Credentials, cookies, tokens and payment data are never collected or stored.
- */
+/** Short-lived on-device RouteNote metadata handoff. No credentials or session tokens. */
 object RouteNoteHandoffSession {
     private const val PREFS = "routenote_handoff"
     private const val KEY_FIELDS = "release_fields"
     private const val KEY_TRACKS = "track_fields"
     private const val KEY_CREATED = "created_at"
 
-    fun stage(
-        context: Context,
-        release: ReleaseBatchEntity,
-        profile: ArtistSettings,
-        tracks: List<TrackItemEntity>
-    ) {
+    fun stage(context: Context, release: ReleaseBatchEntity, profile: ArtistSettings, tracks: List<TrackItemEntity>) {
         val fields = JSONObject().apply {
             put("release_title", release.title)
             put("release_artist", release.primaryArtist.ifBlank { profile.artistName })
@@ -44,12 +36,15 @@ object RouteNoteHandoffSession {
             trackArray.put(JSONObject().apply {
                 put("number", track.trackNumber)
                 put("title", track.title)
+                put("version", track.version)
                 put("primary_artist", track.primaryArtist.ifBlank { release.primaryArtist.ifBlank { profile.artistName } })
                 put("featuring_artists", track.featuringArtists)
                 put("isrc", track.isrc.orEmpty())
                 put("composers", track.composers.ifBlank { profile.defaultComposer })
                 put("lyricists", track.lyricists.ifBlank { profile.defaultLyricist })
                 put("producers", track.producers)
+                put("explicit", if (release.isExplicit) "Yes" else "No")
+                put("language", release.language)
             })
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -61,19 +56,13 @@ object RouteNoteHandoffSession {
 
     fun fields(context: Context): JSONObject? {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (isExpired(prefs.getLong(KEY_CREATED, 0L))) {
-            clear(context)
-            return null
-        }
+        if (isExpired(prefs.getLong(KEY_CREATED, 0L))) { clear(context); return null }
         return prefs.getString(KEY_FIELDS, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
     }
 
     fun tracks(context: Context): JSONArray? {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (isExpired(prefs.getLong(KEY_CREATED, 0L))) {
-            clear(context)
-            return null
-        }
+        if (isExpired(prefs.getLong(KEY_CREATED, 0L))) { clear(context); return null }
         return prefs.getString(KEY_TRACKS, null)?.let { runCatching { JSONArray(it) }.getOrNull() }
     }
 

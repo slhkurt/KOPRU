@@ -4,42 +4,40 @@ import android.accessibilityservice.AccessibilityService
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import org.json.JSONArray
-import org.json.JSONObject
 
 /**
- * Opt-in metadata assistant for RouteNote pages in supported mobile browsers.
- * It fills only a focused, labelled text field. It never handles credentials,
- * payment, legal declarations, media upload buttons or final submission.
+ * Opt-in metadata assistant for RouteNote in supported mobile browsers and the
+ * official RouteNote Android app. It only fills a focused, labelled text field.
+ * It never handles credentials, payment, legal declarations, media uploads or submission.
  */
 class RouteNoteAssistAccessibilityService : AccessibilityService() {
-    private val supportedBrowsers = setOf(
-        "com.android.chrome",
-        "com.sec.android.app.sbrowser",
-        "org.mozilla.firefox",
-        "com.microsoft.emmx"
+    private val supportedPackages = setOf(
+        "com.android.chrome", "com.sec.android.app.sbrowser",
+        "org.mozilla.firefox", "com.microsoft.emmx", "com.routenote.app"
     )
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null || event.eventType != AccessibilityEvent.TYPE_VIEW_FOCUSED) return
-        if (event.packageName?.toString() !in supportedBrowsers) return
-
+        val packageName = event.packageName?.toString() ?: return
+        if (packageName !in supportedPackages) return
         val root = rootInActiveWindow ?: return
-        if (!collectVisibleText(root).contains("routenote", ignoreCase = true)) return
+        if (packageName != "com.routenote.app" &&
+            !collectVisibleText(root).contains("routenote", ignoreCase = true)
+        ) return
 
         val releaseFields = RouteNoteHandoffSession.fields(this) ?: return
         val trackFields = RouteNoteHandoffSession.tracks(this) ?: JSONArray()
         val focused = findFocusedEditable(root) ?: return
         try {
-            if (focused.isPassword || !focused.isEditable) return
+            if (focused.isPassword || !focused.isEditable || !focused.isVisibleToUser) return
             val label = describeField(focused).lowercase()
+            if (isSensitiveField(label)) return
             val trackIndex = findTrackIndex(focused, trackFields.length())
             val trackKey = matchTrackField(label)
             val releaseKey = matchReleaseField(label)
             val value = when {
-                trackIndex != null && trackKey != null -> {
-                    val track = trackFields.optJSONObject(trackIndex) ?: return
-                    track.optString(trackKey, "")
-                }
+                trackIndex != null && trackKey != null ->
+                    trackFields.optJSONObject(trackIndex)?.optString(trackKey, "") ?: return
                 releaseKey != null -> releaseFields.optString(releaseKey, "")
                 else -> return
             }
@@ -120,48 +118,40 @@ class RouteNoteAssistAccessibilityService : AccessibilityService() {
         return null
     }
 
-    private fun matchReleaseField(label: String): String? {
-        if (isSensitiveField(label)) return null
-        return when {
-            "contact email" in label || "email address" in label || "e-mail" in label ||
-                "e-posta" in label || "contact" in label -> "contact_email"
-            "upc" in label || "ean" in label || "barcode" in label -> "upc"
-            "release date" in label || "original release date" in label || "yayın tarihi" in label -> "release_date"
-            "release title" in label || "album title" in label || "release name" in label ||
-                "yayın adı" in label || "albüm adı" in label -> "release_title"
-            "primary artist" in label || "release artist" in label || "main artist" in label ||
-                "sanatçı" in label -> "release_artist"
-            "label name" in label || "record label" in label || "plak şirket" in label -> "label"
-            "p-line" in label || "phonogram" in label || "fonogram" in label -> "p_line"
-            "c-line" in label || "copyright" in label || "telif" in label -> "c_line"
-            "genre" in label || "music style" in label || "müzik türü" in label -> "genre"
-            "language" in label || "dil" in label -> "language"
-            "explicit" in label || "parental advisory" in label -> "explicit"
-            else -> null
-        }
+    private fun matchReleaseField(label: String): String? = when {
+        "contact email" in label || "email address" in label || "e-mail" in label || "e-posta" in label -> "contact_email"
+        "upc" in label || "ean" in label || "barcode" in label -> "upc"
+        "release date" in label || "original release date" in label || "originally released" in label || "yayın tarihi" in label -> "release_date"
+        "release title" in label || "album title" in label || "release name" in label || "yayın adı" in label || "albüm adı" in label -> "release_title"
+        "primary artist" in label || "release artist" in label || "main artist" in label || "artist name" in label || "sanatçı" in label -> "release_artist"
+        "label name" in label || "record label" in label || "plak şirket" in label -> "label"
+        "p-line" in label || "phonogram" in label || "sound recording copyright" in label || "fonogram" in label -> "p_line"
+        "c-line" in label || "composition copyright" in label || "copyright" in label || "telif" in label -> "c_line"
+        "genre" in label || "music style" in label || "primary genre" in label || "müzik türü" in label -> "genre"
+        "language" in label || "dil" in label -> "language"
+        "explicit" in label || "parental advisory" in label -> "explicit"
+        else -> null
     }
 
-    private fun matchTrackField(label: String): String? {
-        if (isSensitiveField(label)) return null
-        return when {
-            "isrc" in label -> "isrc"
-            "track title" in label || "song title" in label || "parça adı" in label -> "title"
-            "featuring" in label || "featured artist" in label || "feat." in label -> "featuring_artists"
-            "track artist" in label || "primary artist" in label || "performer" in label -> "primary_artist"
-            "composer" in label || "composers" in label || "besteci" in label -> "composers"
-            "lyricist" in label || "lyricists" in label || "songwriter" in label || "söz yazarı" in label -> "lyricists"
-            "producer" in label || "producers" in label || "yapımcı" in label -> "producers"
-            else -> null
-        }
+    private fun matchTrackField(label: String): String? = when {
+        "isrc" in label -> "isrc"
+        "track title" in label || "song title" in label || "track name" in label || "parça adı" in label -> "title"
+        "title version" in label || "track version" in label -> "version"
+        "featuring" in label || "featured artist" in label || "feat." in label -> "featuring_artists"
+        "track artist" in label || "primary artist" in label || "performer" in label -> "primary_artist"
+        "composer" in label || "composers" in label || "besteci" in label -> "composers"
+        "lyricist" in label || "lyricists" in label || "songwriter" in label || "söz yazarı" in label -> "lyricists"
+        "producer" in label || "producers" in label || "yapımcı" in label -> "producers"
+        "explicit" in label || "parental advisory" in label -> "explicit"
+        "audio language" in label || "track language" in label -> "language"
+        else -> null
     }
 
     private fun isSensitiveField(label: String): Boolean =
-        listOf(
-            "password", "şifre", "otp", "verification code", "two-factor", "2fa",
+        listOf("password", "şifre", "otp", "verification code", "two-factor", "2fa",
             "card number", "payment", "billing", "iban", "agreement", "terms",
             "rights declaration", "ownership", "i own", "i have the rights",
-            "submit", "publish", "send", "distribution fee"
-        ).any(label::contains)
+            "submit", "publish", "send", "distribution fee").any(label::contains)
 
     override fun onInterrupt() = Unit
 }

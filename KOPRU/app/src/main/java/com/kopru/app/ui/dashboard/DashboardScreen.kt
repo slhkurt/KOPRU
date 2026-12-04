@@ -106,7 +106,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("KÖPRÜ") }, actions = { TextButton(onClick = { showStreamDialog = true }) { Text("Dinlenme +") }; TextButton(onClick = { showCashFlowDialog = true }) { Text("Gelir +") }; TextButton(onClick = { showArtistProfile = true }) { Text("Sanatçı profili") }; TextButton(onClick = { showErnSettings = true }) { Text("DDEX") }; TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.routenote.com/"))) }) { Text("RouteNote") } }) },
+        topBar = { TopAppBar(title = { Text("KÖPRÜ") }, actions = { TextButton(onClick = { showStreamDialog = true }) { Text("Dinlenme +") }; TextButton(onClick = { showCashFlowDialog = true }) { Text("Gelir +") }; TextButton(onClick = { showArtistProfile = true }) { Text("Sanatçı profili") }; TextButton(onClick = { showErnSettings = true }) { Text("DDEX") }; TextButton(onClick = { openRouteNote(context) }) { Text("RouteNote") } }) },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             FloatingActionButton(onClick = { showCreateDialog = true }) { Text("+") }
@@ -347,7 +347,7 @@ private fun RouteNoteAssistDialog(
                 Text("1. KÖPRÜ alan yardımcısını Android Erişilebilirlik ayarlarından etkinleştir.")
                 Text("2. RouteNote sayfasını aç ve yayın/parça künye alanlarına dokun. Etiketi ve parça numarası tanınan alanlar otomatik doldurulur.")
                 Text("Parola, ödeme, hak sahipliği, sözleşme ve son gönderim alanlarına dokunulmaz. Ses ve kapak dosyalarını RouteNote dosya seçicisinden sen seçersin; son gönderim sende kalır.")
-                Text("Bu özellik yalnızca desteklenen mobil tarayıcılarda ve RouteNote sayfası algılandığında çalışır.")
+                Text("Bu özellik RouteNote uygulamasında veya desteklenen mobil tarayıcılarda çalışır. Alan etiketleri erişilebilir değilse KÖPRÜ o alanı değiştirmez.")
             }
         },
         confirmButton = {
@@ -891,4 +891,11 @@ private fun CashFlowDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } }
     )
+}
+
+
+private fun openRouteNote(context: android.content.Context) {
+    val appIntent = context.packageManager.getLaunchIntentForPackage("com.routenote.app")
+    if (appIntent != null) context.startActivity(appIntent)
+    else context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.routenote.com/")))
 }
