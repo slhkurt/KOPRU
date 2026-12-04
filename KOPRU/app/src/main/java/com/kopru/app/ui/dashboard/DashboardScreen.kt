@@ -374,6 +374,10 @@ private fun TrackAssetEditor(track: TrackItemEntity, viewModel: DashboardViewMod
     val context = LocalContext.current
     var title by remember(track.id) { mutableStateOf(track.title) }
     var isrc by remember(track.id) { mutableStateOf(track.isrc.orEmpty()) }
+    var featuring by remember(track.id) { mutableStateOf(track.featuringArtists) }
+    var composers by remember(track.id) { mutableStateOf(track.composers) }
+    var lyricists by remember(track.id) { mutableStateOf(track.lyricists) }
+    var producers by remember(track.id) { mutableStateOf(track.producers) }
     val audioPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -398,8 +402,26 @@ private fun TrackAssetEditor(track: TrackItemEntity, viewModel: DashboardViewMod
                 value = isrc, onValueChange = { isrc = it },
                 label = { Text("ISRC (ERN XML için zorunlu)") }, singleLine = true
             )
-            TextButton(onClick = { viewModel.saveTrackMetadata(track, title, isrc) }) {
-                Text("Bilgileri kaydet")
+            OutlinedTextField(
+                value = featuring, onValueChange = { featuring = it },
+                label = { Text("Featuring sanatçılar") }, singleLine = true
+            )
+            OutlinedTextField(
+                value = composers, onValueChange = { composers = it },
+                label = { Text("Besteciler (virgülle ayırın)") }, singleLine = true
+            )
+            OutlinedTextField(
+                value = lyricists, onValueChange = { lyricists = it },
+                label = { Text("Söz yazarları (virgülle ayırın)") }, singleLine = true
+            )
+            OutlinedTextField(
+                value = producers, onValueChange = { producers = it },
+                label = { Text("Prodüktörler (virgülle ayırın)") }, singleLine = true
+            )
+            TextButton(onClick = {
+                viewModel.saveTrackMetadata(track, title, isrc, featuring, composers, lyricists, producers)
+            }) {
+                Text("Parça künyesini kaydet")
             }
             Text(
                 track.audioDurationMs?.let {
