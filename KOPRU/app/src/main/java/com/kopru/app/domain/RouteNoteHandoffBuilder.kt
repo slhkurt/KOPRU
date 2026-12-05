@@ -68,8 +68,8 @@ object RouteNoteHandoffBuilder {
                     "FORMAT KONTROLÜ GEREKLİ (" + (track.audioMimeType ?: "bilinmiyor") + ")"
                 track.sampleRateHz != null && track.sampleRateHz != 44100 -> "DÜZELT (" + track.sampleRateHz + " Hz)"
                 track.channelCount != null && track.channelCount != 2 -> "DÜZELT (" + track.channelCount + " kanal)"
-                track.bitrateBps != null && track.bitrateBps < 320000 -> "DÜZELT (" + track.bitrateBps + " bps)"
-                track.sampleRateHz == null || track.channelCount == null || track.bitrateBps == null ->
+                track.audioMimeType == "audio/mpeg" && track.bitrateBps != null && track.bitrateBps < 320000 -> "DÜZELT (" + track.bitrateBps + " bps)"
+                track.sampleRateHz == null || track.channelCount == null || (track.audioMimeType == "audio/mpeg" && track.bitrateBps == null) ->
                     "DOSYA ÖZELLİKLERİNİ ROUTENOTE'TA DOĞRULAYIN"
                 else -> "KAYITLI METADATA UYGUN"
             }
