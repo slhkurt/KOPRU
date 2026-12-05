@@ -5,8 +5,15 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class AudioMimeValidatorTest {
-    @Test fun acceptsWavAndNormalizesMime() {
-        assertEquals("audio/wav", AudioMimeValidator.requireSupported(" AUDIO/WAV "))
+    @Test fun acceptsMp3AndFlacAndNormalizesMime() {
+        assertEquals("audio/mpeg", AudioMimeValidator.requireSupported(" AUDIO/MPEG "))
+        assertEquals("audio/flac", AudioMimeValidator.requireSupported("audio/flac"))
+        assertEquals("audio/x-flac", AudioMimeValidator.requireSupported("audio/x-flac; codecs=flac"))
+    }
+    @Test fun rejectsWavBecauseRouteNoteInputIsMp3OrFlac() {
+        assertThrows(IllegalArgumentException::class.java) {
+            AudioMimeValidator.requireSupported("audio/wav")
+        }
     }
     @Test fun rejectsVideoMime() {
         assertThrows(IllegalArgumentException::class.java) {
