@@ -52,8 +52,8 @@ object ReleasePackageExporter {
         require(tracks.all { it.channelCount == null || it.channelCount == 2 }) {
             "Ses dosyaları stereo (2 kanal) olmalıdır."
         }
-        require(tracks.all { it.bitrateBps == null || it.bitrateBps >= 320_000 }) {
-            "Ses dosyalarının bit hızı en az 320 kbps olmalıdır."
+        require(tracks.all { it.audioMimeType != "audio/mpeg" || it.bitrateBps == null || it.bitrateBps >= 320_000 }) {
+            "MP3 dosyalarının bit hızı en az 320 kbps olmalıdır."
         }
         val artworkPath = ReleaseManifestBuilder.artworkEntryPath(release)
             ?: error("RouteNote kapağı JPG/JPEG olmalıdır.")
