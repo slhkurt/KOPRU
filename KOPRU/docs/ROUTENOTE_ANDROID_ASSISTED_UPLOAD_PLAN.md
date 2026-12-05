@@ -42,7 +42,8 @@ KÖPRÜ should remain a user-directed, deterministic assistant: the user opens R
 - Validate selected audio exists and can be opened through its persisted content URI.
 - Inspect actual container/codec metadata where Android APIs permit; do not infer codec compliance from filename or MIME alone.
 - Check duration, channel count, sample rate, bit depth/bitrate where available, and file size.
-- Validate artwork dimensions, square aspect ratio, MIME type, and file size against the current RouteNote specification.
+- Validate artwork as JPG/JPEG, exactly 3000×3000 px, and strictly below 25 MB; RGB profile and visual quality still require separate verification.
+- Restrict selected audio to MP3/FLAC; verify 44.1 kHz, stereo, and MP3 bitrate of at least 320 kbps where Android exposes those values. Unknown values remain warnings requiring manual review.
 - Report unsupported/unknown metadata as "needs manual verification", not as passed.
 
 ### RNU-03 — Upload-ready package and file handoff
@@ -85,6 +86,8 @@ KÖPRÜ should remain a user-directed, deterministic assistant: the user opens R
 - Google Play AccessibilityService policy: https://support.google.com/googleplay/android-developer/answer/10964491
 - Android AccessibilityService developer guide: https://developer.android.com/guide/topics/ui/accessibility/service
 - RouteNote Android release creation announcement (20 Nov 2026): https://routenote.com/blog/create-releases-directly-in-routenote-app/
+- RouteNote current artwork requirements: https://support.routenote.com/kb-article/what-are-the-album-artwork-requirements/
+- RouteNote current upload requirements: https://support.routenote.com/kb-article/how-do-i-create-a-release-on-routenote/
 
 ## Important distinction
 This plan targets the maximum safe, user-directed on-device assistance. It does not promise unattended end-to-end RouteNote upload automation. Deeper UI automation requires confirmation from RouteNote that the intended automation is permitted, and must also comply with Android distribution policy.
