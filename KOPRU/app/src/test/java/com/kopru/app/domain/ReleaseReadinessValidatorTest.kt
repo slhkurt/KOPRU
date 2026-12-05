@@ -51,7 +51,7 @@ class ReleaseReadinessValidatorTest {
     @Test fun nonSquareArtworkBlocksReadiness() {
         val report = ReleaseReadinessValidator.validate(release().copy(artworkWidth = 3000, artworkHeight = 2000), listOf(track()))
         assertFalse(report.isReady)
-        assertTrue(report.issues.any { it.code == "release.artwork.shape" })
+        assertTrue(report.issues.any { it.code == "release.artwork.resolution" })
     }
 
     @Test fun undersizedArtworkBlocksReadiness() {
