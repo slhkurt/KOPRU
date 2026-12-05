@@ -207,7 +207,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
         else ReleaseMetadataDialog(
             release = release,
             viewModel = viewModel,
-            onPickArtwork = { artworkPicker.launch(arrayOf("image/jpeg", "image/png")) },
+            onPickArtwork = { artworkPicker.launch(arrayOf("image/jpeg")) },
             onDismiss = { metadataReleaseId = null }
         )
     }
@@ -486,7 +486,7 @@ private fun TrackAssetEditor(track: TrackItemEntity, viewModel: DashboardViewMod
                 } ?: "Henüz ses dosyası eklenmedi",
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            TextButton(onClick = { audioPicker.launch(arrayOf("audio/*")) }) {
+            TextButton(onClick = { audioPicker.launch(arrayOf("audio/mpeg", "audio/flac", "audio/x-flac")) }) {
                 Text(if (track.audioUri == null) "Ses dosyası seç" else "Ses dosyasını değiştir")
             }
         }

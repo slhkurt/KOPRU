@@ -36,12 +36,27 @@ object ReleasePackageExporter {
     ) {
         require(tracks.size in 1..6) { "Arşiv 1–6 parça içermelidir." }
         require(!release.artworkUri.isNullOrBlank()) { "Arşivden önce kapak görseli ekleyin." }
+        require(release.artworkMimeType == "image/jpeg") { "RouteNote aktarım kapağı JPG/JPEG olmalıdır." }
+        require(release.artworkWidth == 3000 && release.artworkHeight == 3000) { "RouteNote aktarım kapağı tam 3000×3000 piksel olmalıdır." }
+        require((release.artworkSizeBytes ?: 0L) in 1 until (25L * 1024 * 1024)) { "RouteNote aktarım kapağı 25 MB altında olmalıdır." }
         require(tracks.all { !it.audioUri.isNullOrBlank() }) { "Tüm parçalara ses dosyası eklenmelidir." }
         require(tracks.all { it.audioDurationMs != null && it.audioDurationMs > 0 }) {
             "Tüm parçaların ses süresi okunmuş olmalıdır."
         }
+        require(tracks.all { it.audioMimeType in setOf("audio/mpeg", "audio/flac", "audio/x-flac") }) {
+            "RouteNote aktarımı için tüm ses dosyaları MP3 veya FLAC olmalıdır."
+        }
+        require(tracks.all { it.sampleRateHz == null || it.sampleRateHz == 44_100 }) {
+            "Ses dosyalarının örnekleme hızı 44,1 kHz olmalıdır."
+        }
+        require(tracks.all { it.channelCount == null || it.channelCount == 2 }) {
+            "Ses dosyaları stereo (2 kanal) olmalıdır."
+        }
+        require(tracks.all { it.audioMimeType != "audio/mpeg" || it.bitrateBps == null || it.bitrateBps >= 320_000 }) {
+            "MP3 dosyalarının bit hızı en az 320 kbps olmalıdır."
+        }
         val artworkPath = ReleaseManifestBuilder.artworkEntryPath(release)
-            ?: error("Kapak JPEG veya PNG olmalıdır.")
+            ?: error("RouteNote kapağı JPG/JPEG olmalıdır.")
         require(cacheDirectory.exists() || cacheDirectory.mkdirs()) {
             "Geçici dışa aktarma klasörü oluşturulamadı."
         }

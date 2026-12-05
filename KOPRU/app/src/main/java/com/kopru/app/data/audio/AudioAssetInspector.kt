@@ -17,6 +17,13 @@ data class AudioAssetInfo(
     val bitrateBps: Int?
 )
 
+private data class AudioTechnicalFormat(
+    val codecMimeType: String?,
+    val sampleRateHz: Int?,
+    val channelCount: Int?,
+    val bitrateBps: Int?
+)
+
 object AudioAssetInspector {
     fun inspect(context: Context, uri: Uri): AudioAssetInfo {
         val mime = AudioMimeValidator.requireSupported(context.contentResolver.getType(uri))
@@ -27,10 +34,15 @@ object AudioAssetInspector {
         }
 
         val retriever = MediaMetadataRetriever()
-        val duration = try {
+        val duration: Long?
+        val metadataBitrate: Int?
+        try {
             retriever.setDataSource(context, uri)
-            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+            duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
                 ?.toLongOrNull()
+                ?.takeIf { it > 0 }
+            metadataBitrate = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)
+                ?.toIntOrNull()
                 ?.takeIf { it > 0 }
         } finally {
             retriever.release()
@@ -38,18 +50,22 @@ object AudioAssetInspector {
         require(duration != null) { "Ses dosyasının süresi okunamadı veya dosya geçersiz." }
 
         val technical = inspectTechnicalFormat(context, uri)
+        val actualCodec = technical.codecMimeType
+        require(actualCodec == null || actualCodec in setOf("audio/mpeg", "audio/flac")) {
+            "Seçilen dosyanın gerçek ses codec'i MP3 veya FLAC değil."
+        }
         return AudioAssetInfo(
             uri = uri,
             mimeType = mime,
             durationMs = duration,
             sizeBytes = size,
-            sampleRateHz = technical.first,
-            channelCount = technical.second,
-            bitrateBps = technical.third
+            sampleRateHz = technical.sampleRateHz,
+            channelCount = technical.channelCount,
+            bitrateBps = technical.bitrateBps ?: metadataBitrate
         )
     }
 
-    private fun inspectTechnicalFormat(context: Context, uri: Uri): Triple<Int?, Int?, Int?> {
+    private fun inspectTechnicalFormat(context: Context, uri: Uri): AudioTechnicalFormat {
         val extractor = MediaExtractor()
         return try {
             extractor.setDataSource(context, uri, null)
@@ -57,15 +73,17 @@ object AudioAssetInspector {
                 val format = extractor.getTrackFormat(index)
                 val trackMime = format.getString(MediaFormat.KEY_MIME).orEmpty()
                 if (trackMime.startsWith("audio/")) {
-                    val sampleRate = format.intOrNull(MediaFormat.KEY_SAMPLE_RATE)
-                    val channels = format.intOrNull(MediaFormat.KEY_CHANNEL_COUNT)
-                    val bitrate = format.intOrNull(MediaFormat.KEY_BIT_RATE)
-                    return Triple(sampleRate, channels, bitrate)
+                    return AudioTechnicalFormat(
+                        codecMimeType = trackMime,
+                        sampleRateHz = format.intOrNull(MediaFormat.KEY_SAMPLE_RATE),
+                        channelCount = format.intOrNull(MediaFormat.KEY_CHANNEL_COUNT),
+                        bitrateBps = format.intOrNull(MediaFormat.KEY_BIT_RATE)
+                    )
                 }
             }
-            Triple(null, null, null)
+            AudioTechnicalFormat(null, null, null, null)
         } catch (_: Exception) {
-            Triple(null, null, null)
+            AudioTechnicalFormat(null, null, null, null)
         } finally {
             extractor.release()
         }
