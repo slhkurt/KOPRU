@@ -161,9 +161,9 @@ class ReleaseRepository(
         height: Int,
         sizeBytes: Long
     ) {
-        require(width == height && width >= 1400) { "Kapak kare ve en az 1400×1400 piksel olmalıdır." }
-        require(mimeType in setOf("image/jpeg", "image/png")) { "Kapak JPEG veya PNG olmalıdır." }
-        require(sizeBytes in 1 until (25L * 1024 * 1024)) { "RouteNote kapağı 25 MB altında olmalıdır." }
+        require(width == 3000 && height == 3000) { "RouteNote kapağı tam 3000×3000 piksel olmalıdır." }
+        require(mimeType.substringBefore(';').trim().equals("image/jpeg", ignoreCase = true)) { "RouteNote kapağı JPG/JPEG olmalıdır." }
+        require(sizeBytes in 1 until (25L * 1024 * 1024)) { "RouteNote kapağı 25 MB'tan küçük olmalıdır." }
         val current = releaseDao.getById(release.id) ?: error("Yayın bulunamadı.")
         releaseDao.upsert(current.copy(
             artworkUri = uri,
