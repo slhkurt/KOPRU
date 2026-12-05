@@ -51,7 +51,7 @@ chmod +x scripts/sync_github.sh
 - ISRC normalize etme ve 12 karakterli biçim kontrolü
 - Android belge seçici ile ses dosyası seçme; kalıcı okuma izni alınamazsa URI'nin kaydedilmesini durdurma ve kullanıcıya anlaşılır hata gösterme
 - RouteNote dağıtımı için MP3/FLAC MIME izin listesi
-- Ses süresi ve dosya boyutu kontrolü (500 MB üst sınırı); RouteNote uyumluluğu için MP3/FLAC, 44,1 kHz, stereo ve 320 kbps kontrolü
+- Ses süresi ve dosya boyutu kontrolü (500 MB üst sınırı); RouteNote uyumluluğu için MP3/FLAC, 44,1 kHz ve stereo kontrolü; MP3 için en az 320 kbps denetimi
 - Ses URI'si, MIME türü ve süre bilgisini Room parça kaydına bağlama
 - ISRC ve ses MIME doğrulama birim testleri
 
