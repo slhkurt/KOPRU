@@ -43,7 +43,7 @@ KÖPRÜ should remain a user-directed, deterministic assistant: the user opens R
 - Inspect actual container/codec metadata where Android APIs permit; do not infer codec compliance from filename or MIME alone.
 - Check duration, channel count, sample rate, bit depth/bitrate where available, and file size.
 - Validate artwork as JPG/JPEG, exactly 3000×3000 px, and strictly below 25 MB; RGB profile and visual quality still require separate verification.
-- Restrict selected audio to MP3/FLAC; verify 44.1 kHz, stereo, and a minimum 320 kbps bitrate for MP3/FLAC where Android exposes those values. Unknown values remain warnings requiring manual review.
+- Restrict selected audio to MP3/FLAC; verify 44.1 kHz and stereo. Apply the minimum 320 kbps bitrate check to MP3 only; do not apply an MP3 bitrate threshold to lossless FLAC. Unknown values remain warnings requiring manual review.
 - Report unsupported/unknown metadata as "needs manual verification", not as passed.
 
 ### RNU-03 — Upload-ready package and file handoff
