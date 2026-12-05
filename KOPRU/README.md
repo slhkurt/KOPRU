@@ -50,8 +50,8 @@ chmod +x scripts/sync_github.sh
 - Yayın detay penceresinde parça adı ve ISRC düzenleme
 - ISRC normalize etme ve 12 karakterli biçim kontrolü
 - Android belge seçici ile ses dosyası seçme; kalıcı okuma izni alınamazsa URI'nin kaydedilmesini durdurma ve kullanıcıya anlaşılır hata gösterme
-- WAV, FLAC, MP3, AAC, OGG ve M4A MIME türleri için izin listesi
-- Ses süresi ve dosya boyutu kontrolü (500 MB üst sınırı)
+- RouteNote dağıtımı için MP3/FLAC MIME izin listesi
+- Ses süresi ve dosya boyutu kontrolü (500 MB üst sınırı); RouteNote uyumluluğu için MP3/FLAC, 44,1 kHz, stereo ve 320 kbps kontrolü
 - Ses URI'si, MIME türü ve süre bilgisini Room parça kaydına bağlama
 - ISRC ve ses MIME doğrulama birim testleri
 
@@ -74,9 +74,9 @@ Bu rapor yerel metadata ön kontrolüdür. Barkodun GS1 sisteminde kayıtlı vey
 
 ## Aşama 5 — Yayın künyesi, kapak ve hazırlık arşivi
 - Yayın adı, ana sanatçı, UPC/EAN, label, ℗/©, tür, dil, explicit ve AI beyanı düzenleme ekranı
-- Kapak seçimi: JPEG/PNG, kare, en az 1400×1400 px, en fazla 20 MB
+- Kapak seçimi: yalnızca JPG/JPEG, tam 3000×3000 px, 25 MB'tan küçük
 - Room veritabanı sürüm 1 → 2 için artwork alanlarını koruyan migration
-- Yayın hazırlık kontrolüne kapak eksikliği ve kare görsel kontrolü eklendi
+- Yayın hazırlık kontrolüne RouteNote kapak formatı/ölçüsü/boyutu ve ses formatı/44,1 kHz/stereo/320 kbps kontrolleri eklendi
 - ZIP dışa aktarımı: JSON yayın manifesti, kapak dosyası ve 1–6 parça ses dosyası
 - Paket içindeki README, arşivin yerel hazırlık çıktısı olduğunu açıkça belirtir
 - Track metadata/audio güncellemelerinde eski UI nesnesinden gelen stale overwrite riski azaltıldı; repository güncel track kaydını yeniden okur
