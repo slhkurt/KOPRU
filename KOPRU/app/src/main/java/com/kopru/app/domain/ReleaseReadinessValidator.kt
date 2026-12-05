@@ -24,8 +24,8 @@ data class ReleaseReadinessReport(
  * audio QC, rights review, DDEX XSD validation or delivery acknowledgement.
  */
 object ReleaseReadinessValidator {
-    private const val MAX_ARTWORK_BYTES = 20L * 1024 * 1024
-    private const val MIN_ARTWORK_EDGE = 1400
+    private const val MAX_ARTWORK_BYTES_EXCLUSIVE = 25L * 1024 * 1024
+    private const val REQUIRED_ARTWORK_EDGE = 3000
 
     fun validate(
         release: ReleaseBatchEntity,
@@ -52,8 +52,8 @@ object ReleaseReadinessValidator {
             blocker("release.artwork", "Kapak görseli eklenmedi.")
         } else {
             val mime = release.artworkMimeType?.lowercase()
-            if (mime != null && mime !in setOf("image/jpeg", "image/png")) {
-                blocker("release.artwork.mime", "Kapak JPEG veya PNG olmalıdır.")
+            if (mime != null && mime != "image/jpeg") {
+                blocker("release.artwork.mime", "RouteNote kapağı JPG/JPEG olmalıdır.")
             } else if (mime == null) {
                 warning("release.artwork.mime.unknown", "Kapak MIME türü doğrulanamadı.")
             }
@@ -63,17 +63,16 @@ object ReleaseReadinessValidator {
             if (width == null || height == null) {
                 warning("release.artwork.dimensions.unknown", "Kapak piksel ölçüleri doğrulanamadı.")
             } else {
-                if (width != height) blocker("release.artwork.shape", "Kapak görseli kare değil.")
-                if (width < MIN_ARTWORK_EDGE || height < MIN_ARTWORK_EDGE) {
-                    blocker("release.artwork.resolution", "Kapak en az 1400×1400 piksel olmalıdır.")
+                if (width != REQUIRED_ARTWORK_EDGE || height != REQUIRED_ARTWORK_EDGE) {
+                    blocker("release.artwork.resolution", "RouteNote kapağı tam 3000×3000 piksel olmalıdır.")
                 }
             }
 
             val size = release.artworkSizeBytes
             if (size == null || size <= 0L) {
                 warning("release.artwork.size.unknown", "Kapak dosya boyutu doğrulanamadı.")
-            } else if (size > MAX_ARTWORK_BYTES) {
-                blocker("release.artwork.size", "Kapak görseli 20 MB sınırını aşıyor.")
+            } else if (size >= MAX_ARTWORK_BYTES_EXCLUSIVE) {
+                blocker("release.artwork.size", "RouteNote kapağı 25 MB sınırından küçük olmalıdır.")
             }
         }
 
@@ -105,8 +104,23 @@ object ReleaseReadinessValidator {
                 if ((track.audioDurationMs ?: 0L) <= 0L) {
                     blocker("$prefix.duration", "Parça ${track.trackNumber}: ses süresi okunamadı.")
                 }
+                val audioMime = track.audioMimeType?.substringBefore(';')?.trim()?.lowercase()
+                if (audioMime != null && audioMime !in setOf("audio/mpeg", "audio/flac", "audio/x-flac")) {
+                    blocker("$prefix.audio.format", "Parça ${track.trackNumber}: RouteNote MP3 veya FLAC kabul eder.")
+                }
                 if (track.sampleRateHz == null || track.channelCount == null) {
                     warning("$prefix.audio.technical.unknown", "Parça ${track.trackNumber}: sample rate veya kanal bilgisi okunamadı; teknik uygunluk elle doğrulanmalı.")
+                } else {
+                    if (track.sampleRateHz != 44_100) blocker("$prefix.audio.sampleRate", "Parça ${track.trackNumber}: örnekleme hızı 44,1 kHz olmalıdır.")
+                    if (track.channelCount != 2) blocker("$prefix.audio.channels", "Parça ${track.trackNumber}: ses stereo (2 kanal) olmalıdır.")
+                }
+                if (audioMime == "audio/mpeg") {
+                    val bitrate = track.bitrateBps
+                    if (bitrate == null) {
+                        warning("$prefix.audio.bitrate.unknown", "Parça ${track.trackNumber}: MP3 bit hızı okunamadı; 320 kbps şartını elle doğrulayın.")
+                    } else if (bitrate < 320_000) {
+                        blocker("$prefix.audio.bitrate", "Parça ${track.trackNumber}: MP3 en az 320 kbps olmalıdır.")
+                    }
                 }
             }
         }
