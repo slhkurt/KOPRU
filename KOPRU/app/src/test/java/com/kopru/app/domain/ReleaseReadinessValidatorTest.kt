@@ -106,4 +106,18 @@ class ReleaseReadinessValidatorTest {
         assertFalse(report.isReady)
         assertTrue(report.issues.any { it.code == "release.artwork.resolution" })
     }
+    @Test fun routeNoteAudioMimeValidatorAcceptsMp3AndFlac() {
+        assertEquals("audio/mpeg", AudioMimeValidator.requireSupported("audio/mpeg"))
+        assertEquals("audio/flac", AudioMimeValidator.requireSupported("audio/flac"))
+    }
+
+    @Test fun routeNoteAudioMimeValidatorRejectsWav() {
+        assertFalse(runCatching { AudioMimeValidator.requireSupported("audio/wav") }.isSuccess)
+    }
+
+    @Test fun lowBitrateFlacIsBlockedWhenBitrateIsKnown() {
+        val report = ReleaseReadinessValidator.validate(release(), listOf(track().copy(audioMimeType = "audio/flac", sampleRateHz = 44_100, channelCount = 2, bitrateBps = 256_000)))
+        assertFalse(report.isReady)
+        assertTrue(report.issues.any { it.code == "track.1.audio.bitrate" })
+    }
 }
