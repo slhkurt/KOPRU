@@ -24,6 +24,9 @@ data class ReleaseReadinessReport(
  * audio QC, rights review, DDEX XSD validation or delivery acknowledgement.
  */
 object ReleaseReadinessValidator {
+    private const val MAX_ARTWORK_BYTES = 20L * 1024 * 1024
+    private const val MIN_ARTWORK_EDGE = 1400
+
     fun validate(
         release: ReleaseBatchEntity,
         tracks: List<TrackItemEntity>
@@ -44,9 +47,34 @@ object ReleaseReadinessValidator {
         if (release.copyright.isBlank()) blocker("release.cLine", "© eser/yayın hakkı bilgisi eksik.")
         if (release.genre.isBlank()) blocker("release.genre", "Tür bilgisi eksik.")
         if (release.language.isBlank()) blocker("release.language", "Dil bilgisi eksik.")
-        if (release.artworkUri.isNullOrBlank()) blocker("release.artwork", "Kapak görseli eklenmedi.")
-        if (release.artworkWidth != null && release.artworkHeight != null && release.artworkWidth != release.artworkHeight) {
-            blocker("release.artwork.shape", "Kapak görseli kare değil.")
+
+        if (release.artworkUri.isNullOrBlank()) {
+            blocker("release.artwork", "Kapak görseli eklenmedi.")
+        } else {
+            val mime = release.artworkMimeType?.lowercase()
+            if (mime != null && mime !in setOf("image/jpeg", "image/png")) {
+                blocker("release.artwork.mime", "Kapak JPEG veya PNG olmalıdır.")
+            } else if (mime == null) {
+                warning("release.artwork.mime.unknown", "Kapak MIME türü doğrulanamadı.")
+            }
+
+            val width = release.artworkWidth
+            val height = release.artworkHeight
+            if (width == null || height == null) {
+                warning("release.artwork.dimensions.unknown", "Kapak piksel ölçüleri doğrulanamadı.")
+            } else {
+                if (width != height) blocker("release.artwork.shape", "Kapak görseli kare değil.")
+                if (width < MIN_ARTWORK_EDGE || height < MIN_ARTWORK_EDGE) {
+                    blocker("release.artwork.resolution", "Kapak en az 1400×1400 piksel olmalıdır.")
+                }
+            }
+
+            val size = release.artworkSizeBytes
+            if (size == null || size <= 0L) {
+                warning("release.artwork.size.unknown", "Kapak dosya boyutu doğrulanamadı.")
+            } else if (size > MAX_ARTWORK_BYTES) {
+                blocker("release.artwork.size", "Kapak görseli 20 MB sınırını aşıyor.")
+            }
         }
 
         release.upc?.takeIf { it.isNotBlank() }?.let {
@@ -76,6 +104,9 @@ object ReleaseReadinessValidator {
                 }
                 if ((track.audioDurationMs ?: 0L) <= 0L) {
                     blocker("$prefix.duration", "Parça ${track.trackNumber}: ses süresi okunamadı.")
+                }
+                if (track.sampleRateHz == null || track.channelCount == null) {
+                    warning("$prefix.audio.technical.unknown", "Parça ${track.trackNumber}: sample rate veya kanal bilgisi okunamadı; teknik uygunluk elle doğrulanmalı.")
                 }
             }
         }
