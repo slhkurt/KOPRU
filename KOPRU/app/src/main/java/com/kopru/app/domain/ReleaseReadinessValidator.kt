@@ -68,6 +68,8 @@ object ReleaseReadinessValidator {
                 }
             }
 
+            warning("release.artwork.colorSpace.unknown", "Kapak RGB renk profili ve görsel içerik uygunluğu otomatik doğrulanmadı; RouteNote yönergelerine göre elle kontrol edin.")
+
             val size = release.artworkSizeBytes
             if (size == null || size <= 0L) {
                 warning("release.artwork.size.unknown", "Kapak dosya boyutu doğrulanamadı.")
@@ -105,7 +107,9 @@ object ReleaseReadinessValidator {
                     blocker("$prefix.duration", "Parça ${track.trackNumber}: ses süresi okunamadı.")
                 }
                 val audioMime = track.audioMimeType?.substringBefore(';')?.trim()?.lowercase()
-                if (audioMime != null && audioMime !in setOf("audio/mpeg", "audio/flac", "audio/x-flac")) {
+                if (audioMime == null) {
+                    warning("$prefix.audio.format.unknown", "Parça ${track.trackNumber}: ses formatı doğrulanamadı; RouteNote için MP3 veya FLAC olduğunu kontrol edin.")
+                } else if (audioMime !in setOf("audio/mpeg", "audio/flac", "audio/x-flac")) {
                     blocker("$prefix.audio.format", "Parça ${track.trackNumber}: RouteNote MP3 veya FLAC kabul eder.")
                 }
                 if (track.sampleRateHz == null || track.channelCount == null) {
