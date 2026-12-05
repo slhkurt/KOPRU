@@ -30,8 +30,7 @@ class ReleaseReadinessValidatorTest {
     }
 
     @Test fun missingAudioAndIsrcAreBlockers() {
-        val incomplete = track().copy(audioUri = null, isrc = null)
-        val report = ReleaseReadinessValidator.validate(release(), listOf(incomplete))
+        val report = ReleaseReadinessValidator.validate(release(), listOf(track().copy(audioUri = null, isrc = null)))
         assertFalse(report.isReady)
         assertTrue(report.issues.any { it.code == "track.1.audio" })
         assertTrue(report.issues.any { it.code == "track.1.isrc" })
@@ -47,5 +46,29 @@ class ReleaseReadinessValidatorTest {
         val report = ReleaseReadinessValidator.validate(release(), emptyList())
         assertFalse(report.isReady)
         assertTrue(report.issues.any { it.code == "tracks.count" })
+    }
+
+    @Test fun nonSquareArtworkBlocksReadiness() {
+        val report = ReleaseReadinessValidator.validate(release().copy(artworkWidth = 3000, artworkHeight = 2000), listOf(track()))
+        assertFalse(report.isReady)
+        assertTrue(report.issues.any { it.code == "release.artwork.shape" })
+    }
+
+    @Test fun undersizedArtworkBlocksReadiness() {
+        val report = ReleaseReadinessValidator.validate(release().copy(artworkWidth = 1200, artworkHeight = 1200), listOf(track()))
+        assertFalse(report.isReady)
+        assertTrue(report.issues.any { it.code == "release.artwork.resolution" })
+    }
+
+    @Test fun oversizedArtworkBlocksReadiness() {
+        val report = ReleaseReadinessValidator.validate(release().copy(artworkSizeBytes = 20L * 1024 * 1024 + 1), listOf(track()))
+        assertFalse(report.isReady)
+        assertTrue(report.issues.any { it.code == "release.artwork.size" })
+    }
+
+    @Test fun unknownAudioTechnicalMetadataIsWarning() {
+        val report = ReleaseReadinessValidator.validate(release(), listOf(track()))
+        assertTrue(report.isReady)
+        assertTrue(report.issues.any { it.code == "track.1.audio.technical.unknown" })
     }
 }
