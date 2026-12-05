@@ -115,9 +115,9 @@ class ReleaseReadinessValidatorTest {
         assertFalse(runCatching { AudioMimeValidator.requireSupported("audio/wav") }.isSuccess)
     }
 
-    @Test fun lowBitrateFlacIsBlockedWhenBitrateIsKnown() {
+    @Test fun flacBitrateIsNotComparedToMp3Minimum() {
         val report = ReleaseReadinessValidator.validate(release(), listOf(track().copy(audioMimeType = "audio/flac", sampleRateHz = 44_100, channelCount = 2, bitrateBps = 256_000)))
-        assertFalse(report.isReady)
-        assertTrue(report.issues.any { it.code == "track.1.audio.bitrate" })
+        assertTrue(report.isReady)
+        assertFalse(report.issues.any { it.code == "track.1.audio.bitrate" })
     }
 }
