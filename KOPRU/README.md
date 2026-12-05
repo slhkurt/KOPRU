@@ -177,7 +177,7 @@ DDEX kaynakları:
 - Kapak ve ses kaynakları önce geçici uygulama önbelleğine kopyalanır; her dosyanın gerçek bayt uzunluğu ve SHA-256 özeti aynı okuma sırasında hesaplanır.
 - Dosyaların tamamı okunmadan ve ZIP başarıyla oluşturulmadan kullanıcı tarafından seçilen hedef dosya açılıp kesilmez. Kaynak okuma/metadata/ZIP oluşturma hataları hedefte yarım arşiv bırakmaz.
 - ZIP içine `manifest/package-integrity.json` eklenir; her ses/kapak girdisi için arşiv yolu, gerçek boyut ve SHA-256 kaydı taşınır.
-- Kapak için 20 MB, ses dosyası başına 500 MB üst sınırı dışa aktarım sırasında tekrar uygulanır; sıfır bayt dosyalar reddedilir.
+- Kapak için 25 MB altı, ses dosyası başına 500 MB üst sınırı dışa aktarım sırasında tekrar uygulanır; sıfır bayt dosyalar reddedilir.
 - Geçici staging dosyaları başarı veya hata durumunda temizlenir.
 - SHA-256 envanteri dosyanın arşiv içindeki bayt bütünlüğünü kontrol etmeye yardımcı olur; DDEX imzası, codec/örnekleme kalite doğrulaması, sağlayıcı kabulü veya gerçek DSP teslimatı değildir.
 
