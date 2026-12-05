@@ -20,7 +20,7 @@ class ReleaseReadinessValidatorTest {
     private fun track() = TrackItemEntity(
         releaseId = "release-1", trackNumber = 1, title = "Tekrar",
         primaryArtist = "NOKTASIZ", isrc = "TRABC2600001",
-        audioUri = "content://audio/1", audioMimeType = "audio/wav", audioDurationMs = 180_000
+        audioUri = "content://audio/1", audioMimeType = "audio/mpeg", audioDurationMs = 180_000
     )
 
     @Test fun completeReleaseHasNoBlockers() {
