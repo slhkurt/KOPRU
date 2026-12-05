@@ -118,11 +118,13 @@ object ReleaseReadinessValidator {
                     if (track.sampleRateHz != 44_100) blocker("$prefix.audio.sampleRate", "Parça ${track.trackNumber}: örnekleme hızı 44,1 kHz olmalıdır.")
                     if (track.channelCount != 2) blocker("$prefix.audio.channels", "Parça ${track.trackNumber}: ses stereo (2 kanal) olmalıdır.")
                 }
-                val bitrate = track.bitrateBps
-                if (bitrate == null) {
-                    warning("$prefix.audio.bitrate.unknown", "Parça ${track.trackNumber}: bit hızı okunamadı; RouteNote 320 kbps şartını elle doğrulayın.")
-                } else if (bitrate < 320_000) {
-                    blocker("$prefix.audio.bitrate", "Parça ${track.trackNumber}: ses bit hızı en az 320 kbps olmalıdır.")
+                if (audioMime == "audio/mpeg") {
+                    val bitrate = track.bitrateBps
+                    if (bitrate == null) {
+                        warning("$prefix.audio.bitrate.unknown", "Parça ${track.trackNumber}: MP3 bit hızı okunamadı; en az 320 kbps olduğunu elle doğrulayın.")
+                    } else if (bitrate < 320_000) {
+                        blocker("$prefix.audio.bitrate", "Parça ${track.trackNumber}: MP3 bit hızı en az 320 kbps olmalıdır.")
+                    }
                 }
             }
         }
