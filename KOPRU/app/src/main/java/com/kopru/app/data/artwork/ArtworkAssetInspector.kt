@@ -14,27 +14,28 @@ data class ArtworkAssetInfo(
 )
 
 object ArtworkAssetInspector {
-    const val MAX_BYTES = 20L * 1024 * 1024
-    const val RECOMMENDED_MIN_EDGE = 1400
+    const val MAX_BYTES_EXCLUSIVE = 25L * 1024 * 1024
+    const val REQUIRED_EDGE = 3000
 
     fun inspect(context: Context, uri: Uri): ArtworkAssetInfo {
         val resolver = context.contentResolver
-        val mime = resolver.getType(uri)?.lowercase()
+        val mime = resolver.getType(uri)?.substringBefore(';')?.trim()?.lowercase()
             ?: error("Kapak görselinin MIME türü okunamadı.")
-        require(mime in setOf("image/jpeg", "image/png")) {
-            "Kapak görseli JPEG veya PNG olmalıdır."
+        require(mime == "image/jpeg") {
+            "RouteNote kapağı JPG/JPEG formatında olmalıdır."
         }
         val size = resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
             if (cursor.moveToFirst()) cursor.getLong(0).takeIf { it >= 0 } else null
         } ?: error("Kapak dosyasının boyutu okunamadı.")
-        require(size in 1..MAX_BYTES) { "Kapak görseli 20 MB sınırını aşamaz." }
+        require(size in 1 until MAX_BYTES_EXCLUSIVE) {
+            "RouteNote kapak görseli 25 MB'tan küçük olmalıdır."
+        }
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         val input = resolver.openInputStream(uri) ?: error("Kapak görseli açılamadı.")
         input.use { BitmapFactory.decodeStream(it, null, options) }
         require(options.outWidth > 0 && options.outHeight > 0) { "Görsel boyutları okunamadı." }
-        require(options.outWidth == options.outHeight) { "Kapak görseli kare olmalıdır." }
-        require(options.outWidth >= RECOMMENDED_MIN_EDGE) {
-            "Kapak en az 1400×1400 piksel olmalıdır."
+        require(options.outWidth == REQUIRED_EDGE && options.outHeight == REQUIRED_EDGE) {
+            "RouteNote kapağı tam 3000×3000 piksel olmalıdır."
         }
         return ArtworkAssetInfo(uri, mime, size, options.outWidth, options.outHeight)
     }
