@@ -14,23 +14,34 @@ Paket: `com.kopru.app` • Ana sanatçı: NOKTASIZ
 ## Derleme ve test
 
 AGP 9 built-in Kotlin ile KSP'nin ürettiği kaynak dizinlerini kaydetme uyumluluğu için `gradle.properties` içinde geçici `android.disallowKotlinSourceSets=false` ayarı bulunur. Bu ayar, KSP'nin Android Variant/SourceSet API geçişi tamamlanana kadar kullanılan uyumluluk çözümüdür.
-Android Studio'da bu klasörü açın. JDK 17 ve Android SDK Platform 37 kurulu olmalıdır. Compose BOM `2026.09.00` sürümüne sabitlenmiştir; `2026.11.01` BOM'unun getirdiği Compose 1.13.0 bağımlılıkları API 37.1 gerektirdiği için API 37.0 ile AAR metadata kontrolünde başarısız oluyordu.
-Depoda Gradle wrapper bootstrap dosyaları bulunmadığından CI, Gradle 9.6.0 ile wrapper'ı üretir ve ardından birim testleri ile debug APK derlemesini çalıştırır. Room KSP işlemcisi `KOPRU/app/schemas` dizinine veritabanı şeması üretir. Şema dizini Gradle `CommandLineArgumentProvider` üzerinden görev girdisi olarak tanımlıdır; CI iç içe klasörlerdeki JSON şemalarını `kopru-room-schema` artifact'i olarak 90 gün saklar. Şema JSON'ları henüz Git deposuna commit edilmiş değildir.
-
-Yerel ilk kurulum (sistem Gradle 9.6.0 kurulu olmalıdır):
+Android Studio'da bu klasörü açın. JDK 17 ve Android SDK Platform 37 kurulu olmalıdır. Compose BOM `2026.09.00` sürümüne sabitlenmiştir.
+Gradle wrapper yapılandırması `gradle/wrapper/gradle-wrapper.properties` içindedir. Yerel derleme için:
 ```bash
-gradle wrapper --gradle-version 9.6.0 --distribution-type bin
 ./gradlew --no-daemon testDebugUnitTest
 ./gradlew --no-daemon assembleDebug
 ```
 
-GitHub Actions iş akışı: `.github/workflows/android.yml`
-- Pull request ve `main` push işlemlerinde birim testleri çalıştırır.
-- Başarılı testten sonra debug APK üretir.
-- APK'yı 14 gün saklanan `kopru-debug-apk` artifact'i olarak yayımlar.
-- Room şema JSON çıktısını 90 gün saklanan `kopru-room-schema` artifact'i olarak yayımlar.
+Room KSP işlemcisi `app/schemas` dizinine veritabanı şeması üretir.
 
-CI, `testDebugUnitTest` ve `assembleDebug` adımlarını çalıştırır. Başarılı bir CI sonucu alınmadan derleme veya APK üretimi başarılı kabul edilmez.
+## Android bağımlılıkları
+
+Tüm doğrudan uygulama bağımlılıkları ücretsiz ve açık kaynak lisanslı kütüphanelerdir; sürümler `gradle/libs.versions.toml` içinde merkezi olarak yönetilir.
+
+| Alan | Kütüphane | Amaç |
+|---|---|---|
+| Arayüz | Jetpack Compose, Material 3, Navigation Compose | Ekranlar ve gezinme |
+| Yaşam döngüsü | Lifecycle Runtime Compose, ViewModel | Compose/Flow yaşam döngüsü ve ekran durumu |
+| Yerel veri | Room, DataStore, KSP | Çevrimdışı yayın/parça kayıtları ve tercihler |
+| Ses | AndroidX Media3 | Ses oynatma ve medya bileşenleri |
+| Görsel | Coil 3 + OkHttp network adapter | Kapak görsellerini yükleme |
+| Ağ | OkHttp | HTTP bağlantıları |
+| Dosya erişimi | AndroidX DocumentFile + Storage Access Framework | Kullanıcının seçtiği ses/kapak dosyalarına erişim |
+| Arka plan işleri | WorkManager | Güvenilir arka plan paketleme/doğrulama işleri için altyapı |
+| Biyometrik güvenlik | AndroidX Biometric | İsteğe bağlı biyometrik uygulama kilidi için altyapı |
+| Birim testleri | JUnit, Room Testing, Coroutines Test, Turbine | Repository, Room ve Flow testleri |
+| UI/cihaz testleri | Compose UI Test, AndroidX Test, Espresso, Work Testing | Ekran ve arka plan işi test altyapısı |
+
+Not: WorkManager ve Biometric kütüphaneleri projeye eklendi; bunların arka plan dışa aktarım işlerine ve uygulama kilidi ekranına bağlanması ayrı özellik entegrasyonudur. Kütüphane eklenmesi tek başına bu özelliklerin kullanıcı arayüzünde etkin olduğu anlamına gelmez. Firebase, reklam SDK'sı, ücretli analitik veya ikinci bir HTTP istemcisi eklenmedi.
 
 ## GitHub senkronizasyonu
 ```bash
@@ -45,7 +56,6 @@ chmod +x scripts/sync_github.sh
 - Dağıtım servislerine gerçek gönderim, ilgili sağlayıcının sözleşmeli API erişimi ve kimlik bilgileri bağlanmadan yapılmış sayılmaz.
 - Dashboard'daki dinlenme ve finans rakamları yalnızca Room'a kaydedilmiş gerçek kullanıcı kayıtlarından hesaplanır; demo veri üretilmez.
 
-
 ## Aşama 3 — Parça varlıkları ve metadata
 - Yayın detay penceresinde parça adı ve ISRC düzenleme
 - ISRC normalize etme ve 12 karakterli biçim kontrolü
@@ -58,7 +68,6 @@ chmod +x scripts/sync_github.sh
 ### Ses dosyası notu
 Bu aşama ses dosyasını cihazdaki belge sağlayıcısından seçer ve uygulama veritabanına URI/metadata kaydeder; dosyayı dağıtım servisine yüklemez, WAV/FLAC codec parametrelerini mastering standardına göre doğrulamaz ve DDEX paketi oluşturmaz. Dağıtım öncesinde sağlayıcının teslim teknik şartnamesine göre ayrıca kalite kontrol yapılmalıdır.
 
-
 ## Aşama 4 — Yayın ön kontrolü
 - Dashboard yayın kartından "Yayın kontrolü" penceresi
 - Yayın metadata alanları için eksik bilgi denetimi
@@ -69,8 +78,7 @@ Bu aşama ses dosyasını cihazdaki belge sağlayıcısından seçer ve uygulama
 - UPC/EAN kaydı zorunlu tutulmaz; girilmişse biçim ve kontrol hanesi geçerli olmalıdır
 
 ### Ön kontrol sınırları
-Bu rapor yerel metadata ön kontrolüdür. Barkodun GS1 sisteminde kayıtlı veya kullanıcıya ait olduğunu doğrulamaz. Dağıtım sağlayıcısına göre değişen alanları, görsel şartnamesini, ses codec/bit derinliği/sample rate kalite kontrolünü, hak sahipliğini, DDEX ERN XML şema doğrulamasını veya sağlayıcıya gerçek teslimatı onaylamaz. "Engelleyici eksik yok" ifadesi dağıtıma kabul garantisi değildir.
-
+Bu rapor yerel metadata ön kontrolüdür. Barkodun GS1 sisteminde kayıtlı veya kullanıcıya ait olduğunu doğrulamaz. Dağıtım sağlayıcısına göre değişen alanları, görsel şartnamesini, ses codec/bit derinlik/sample rate kalite kontrolünü, hak sahipliğini, DDEX ERN XML şema doğrulamasını veya sağlayıcıya gerçek teslimatı onaylamaz. "Engelleyici eksik yok" ifadesi dağıtıma kabul garantisi değildir.
 
 ## Aşama 5 — Yayın künyesi, kapak ve hazırlık arşivi
 - Yayın adı, ana sanatçı, UPC/EAN, label, ℗/©, tür, dil, explicit ve AI beyanı düzenleme ekranı
@@ -87,7 +95,6 @@ Bu ZIP, DDEX ERN XML paketi değildir. İçindeki `manifest/release.json` KÖPR�
 DDEX'in resmi dokümantasyonunda güncel ERN sürümü 4.3.2 olarak listelenir; canlı entegrasyondan önce ilgili lisans ve DSP ile kararlaştırılmış release profile / zorunlu alanlar ele alınmalıdır:
 - https://kb.ddex.net/reference-material/standards-specifications/
 - https://kb.ddex.net/implementing-each-standard/electronic-release-notification-message-suite-%28ern%29/
-
 
 ## Aşama 6 — DDEX ERN 4.3.2 kimlik ve ön kontrol altyapısı
 - DataStore'a gönderen DPID, alıcı DSP DPID ve BCP 47 mesaj dili alanları eklendi
@@ -108,7 +115,6 @@ DDEX resmî kaynakları:
 - ERN Release Profiles: https://ern-rp.ddex.net/
 - Standart ve AVS referansı: https://kb.ddex.net/reference-material/standards-specifications/
 
-
 ## Aşama 7 — ERN 4.3.2 MessageHeader XML önizlemesi
 - Resmî DDEX ERN 4.3.2 XSD yapısı ve mesaj başlığı alanları incelendi
 - Gönderen/alıcı DPID ve UTC RFC 3339 zaman damgası ile MessageHeader XML parçası oluşturucu eklendi
@@ -122,7 +128,6 @@ DDEX resmî kaynakları:
 
 DDEX ERN 4.3.2 XSD: https://service.ddex.net/xml/ern/432/release-notification.xsd
 DDEX ERN 4.3.2 standardı, MessageHeader alanları ve Implementation Licence gerekliliği: https://service.ddex.net/doc/Standards/ERN432/ERN-3305%20-%20ERN%20Part%201%20Definition%20of%20messages%20v4.3.2.pdf
-
 
 ## Aşama 8 — ERN 4.3.2 yayın / kaynak eşleme planı
 - Resmî ERN 4.3.2 XSD'sindeki NewReleaseMessage ana bölüm sırası ve temel kardinaliteler incelendi
@@ -142,9 +147,7 @@ DDEX 4.3.2 resmî XSD'de NewReleaseMessage için MessageHeader, PartyList, Resou
 - XSD: https://service.ddex.net/xml/ern/432/release-notification.xsd
 - NewReleaseMessage yapısı: https://ern.ddex.net/electronic-release-notification-message-suite-part-1-definitions-of-messages/6-message-definition/6.2-structure-of-the-newreleasemessage/
 
-
 ## Aşama 9 — ERN 4.3.2 temel NewReleaseMessage XML
-
 - Yayın kaydına yayın bazlı `ddexReleaseType` alanı eklendi; Room veritabanı v2 → v3 migration tanımlandı
 - ReleaseType, UPC/EAN, label, genre, her parçanın ISRC'si ve ses kaynağı/süresi doğrulanmadan XML üretilmez
 - Tam bir `ern:NewReleaseMessage` XML taslağı üretilir: MessageHeader, PartyList, SoundRecording ResourceList ve ResourceGroupContentItem sıralaması üzerinden ReleaseList
@@ -165,13 +168,11 @@ DDEX kaynakları:
 - ERN 4.3.2 XSD: https://service.ddex.net/xml/ern/432/release-notification.xsd
 - ERN 4.3.2 Release Profile standardı ve DisplayArtist rehberi: https://service.ddex.net/doc/Standards/ERN431/ERN-3306%20-%20ERN%20Part%202%20Release%20profiles%20v2.3.1.pdf
 
-
 ## Aşama 17 — Belge erişim güvenliği
 - Kapak ve ses dosyası seçiminde kalıcı okuma izni artık sessizce yutulmaz.
 - Sağlayıcı kalıcı izin vermediğinde dosya URI'si veritabanına yazılmaz; kullanıcıya dosyayı yerel klasöre taşıyıp yeniden seçmesi gerektiği bildirilir.
 - Room schema dizini Gradle'ın izlediği bir `CommandLineArgumentProvider` girdisi olarak tanımlanır.
 - CI Room schema artifact deseni iç içe paket dizinlerini kapsar.
-
 
 ## Aşama 18 — Bütünlüğü doğrulanabilir ve güvenli ZIP dışa aktarımı
 - Kapak ve ses kaynakları önce geçici uygulama önbelleğine kopyalanır; her dosyanın gerçek bayt uzunluğu ve SHA-256 özeti aynı okuma sırasında hesaplanır.
@@ -181,7 +182,6 @@ DDEX kaynakları:
 - Geçici staging dosyaları başarı veya hata durumunda temizlenir.
 - SHA-256 envanteri dosyanın arşiv içindeki bayt bütünlüğünü kontrol etmeye yardımcı olur; DDEX imzası, codec/örnekleme kalite doğrulaması, sağlayıcı kabulü veya gerçek DSP teslimatı değildir.
 
-
 ## Aşama 19 — ZIP arşivini hedefe aktarmadan önce yeniden doğrulama
 - ZIP tamamlandıktan sonra arşiv yeniden açılır; kapak ve ses girdileri arşiv içinden okunarak gerçek bayt uzunluğu ve SHA-256 özeti tekrar hesaplanır.
 - Eksik, yinelenmiş veya klasör olarak eklenmiş medya girdileri reddedilir.
@@ -190,9 +190,7 @@ DDEX kaynakları:
 - Bu kontrol ZIP içindeki medya baytlarının bütünlüğünü doğrular; DDEX XSD/AVS, codec kalite şartları veya DSP kabulü yerine geçmez.
 
 ## Aşama 20 — RouteNote aktarım paketi
-
 - Android MediaExtractor ile örnekleme hızı, kanal sayısı ve bitrate okunabildiğinde Room'a kaydedilir; RouteNote kontrol listesi bilinen uyumsuzlukları ve okunamayan değerleri ayrı gösterir.
-
 - Yayın ZIP arşivine `routenote/metadata.csv` eklendi: yayın künyesi, UPC, ℗/©, tür, dil, tarih, explicit bilgisi, parça sırası, sanatçı, ISRC ve ZIP içindeki ses dosyası yolları.
 - `routenote/UPLOAD_CHECKLIST.txt` RouteNote Android/web yükleme adımlarını ve kayıtlı ses/kapak teknik metadata kontrollerini içerir.
 - Dashboard dışa aktarım aksiyonu `RouteNote paketi oluştur` olarak adlandırıldı; üst çubuktan RouteNote resmi giriş sayfası açılabilir.
@@ -200,7 +198,6 @@ DDEX kaynakları:
 - Kayıtlı örnekleme/kanal/bitrate metadata'sı eksikse rapor kullanıcıyı RouteNote tarafında dosya özelliklerini doğrulamaya yönlendirir; bilinmeyen değerler uygunmuş gibi işaretlenmez.
 
 ### Aşama 20 sınırı
-
 KÖPRÜ, RouteNote'a doğrudan yükleme veya moderasyona gönderim yapmaz. Kullanıcı ZIP'i dışa aktardıktan sonra içindeki ses ve kapak dosyalarını RouteNote Android uygulamasında/hesabında tek tek yüklemeli, mağaza/bölge seçimini ve sözleşme onayını kendisi tamamlamalıdır. RouteNote'un resmi Android uygulaması 20 Kasım 2026 itibarıyla uygulama içinden yayın oluşturma ve dosya yüklemeyi destekler. Harici uygulamaların kullanabileceği, herkese açık ve belgelenmiş bir yükleme API'si bu geliştirmede doğrulanmadı.
 
 RouteNote teknik yönergeleri:
