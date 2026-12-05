@@ -55,13 +55,13 @@ class ReleaseReadinessValidatorTest {
     }
 
     @Test fun undersizedArtworkBlocksReadiness() {
-        val report = ReleaseReadinessValidator.validate(release().copy(artworkWidth = 1200, artworkHeight = 1200), listOf(track()))
+        val report = ReleaseReadinessValidator.validate(release().copy(artworkWidth = 2999, artworkHeight = 3000), listOf(track()))
         assertFalse(report.isReady)
         assertTrue(report.issues.any { it.code == "release.artwork.resolution" })
     }
 
     @Test fun oversizedArtworkBlocksReadiness() {
-        val report = ReleaseReadinessValidator.validate(release().copy(artworkSizeBytes = 20L * 1024 * 1024 + 1), listOf(track()))
+        val report = ReleaseReadinessValidator.validate(release().copy(artworkSizeBytes = 25L * 1024 * 1024), listOf(track()))
         assertFalse(report.isReady)
         assertTrue(report.issues.any { it.code == "release.artwork.size" })
     }
@@ -70,5 +70,40 @@ class ReleaseReadinessValidatorTest {
         val report = ReleaseReadinessValidator.validate(release(), listOf(track()))
         assertTrue(report.isReady)
         assertTrue(report.issues.any { it.code == "track.1.audio.technical.unknown" })
+    }
+    @Test fun pngArtworkIsRejectedForRouteNote() {
+        val report = ReleaseReadinessValidator.validate(release().copy(artworkMimeType = "image/png"), listOf(track()))
+        assertFalse(report.isReady)
+        assertTrue(report.issues.any { it.code == "release.artwork.mime" })
+    }
+
+    @Test fun nonStereoAudioIsBlocked() {
+        val report = ReleaseReadinessValidator.validate(release(), listOf(track().copy(sampleRateHz = 44_100, channelCount = 1)))
+        assertFalse(report.isReady)
+        assertTrue(report.issues.any { it.code == "track.1.audio.channels" })
+    }
+
+    @Test fun lowSampleRateAudioIsBlocked() {
+        val report = ReleaseReadinessValidator.validate(release(), listOf(track().copy(sampleRateHz = 48_000, channelCount = 2)))
+        assertFalse(report.isReady)
+        assertTrue(report.issues.any { it.code == "track.1.audio.sampleRate" })
+    }
+
+    @Test fun lowBitrateMp3IsBlocked() {
+        val report = ReleaseReadinessValidator.validate(release(), listOf(track().copy(audioMimeType = "audio/mpeg", sampleRateHz = 44_100, channelCount = 2, bitrateBps = 256_000)))
+        assertFalse(report.isReady)
+        assertTrue(report.issues.any { it.code == "track.1.audio.bitrate" })
+    }
+
+    @Test fun unsupportedAudioFormatIsBlocked() {
+        val report = ReleaseReadinessValidator.validate(release(), listOf(track().copy(audioMimeType = "audio/wav", sampleRateHz = 44_100, channelCount = 2)))
+        assertFalse(report.isReady)
+        assertTrue(report.issues.any { it.code == "track.1.audio.format" })
+    }
+
+    @Test fun exactRouteNoteArtworkDimensionsAreRequired() {
+        val report = ReleaseReadinessValidator.validate(release().copy(artworkWidth = 3000, artworkHeight = 2999), listOf(track()))
+        assertFalse(report.isReady)
+        assertTrue(report.issues.any { it.code == "release.artwork.resolution" })
     }
 }
